@@ -185,7 +185,6 @@ body.panel-open .equipment-tools{display:none}
 <div class="palette"><h3>設備分類 · 點選分類查看機台</h3><div class="items" id="items"></div></div>
 <div class="map-tools" aria-label="地圖操作"><span class="map-title">地圖</span><button id="mapZoomOut" aria-label="縮小地圖">－</button><button id="mapZoomIn" aria-label="放大地圖">＋</button><button id="mapHome">全圖</button></div>
 <section id="equipDash" hidden role="dialog" aria-modal="false" aria-labelledby="dashName">
-<button type="button" id="dashGrip" class="dash-grip" aria-label="展開或收合設備面板"><i></i></button>
 <header class="dash-head"><button type="button" id="dashClose" class="dash-back" aria-label="關閉設備面板，回到廠區地圖">✕ 關閉</button><div class="dash-title"><small>百麒洗滌廠 · 設備看板</small><h2 id="dashName">設備</h2><span id="dashKind"></span></div><time id="dashClock"></time></header>
 <div id="dashBody" class="dash-body"></div>
 </section>
@@ -1011,7 +1010,7 @@ function openEquipDash(root){
  clearTimeout(dashHideTimer);el.classList.remove('closing');
  const wasOpen=!el.hidden;
  el.hidden=false;document.body.classList.add('dash-open');
- if(!wasOpen){el.classList.remove('expanded');el.classList.remove('entering');void el.offsetWidth;el.classList.add('entering');}
+ if(!wasOpen){el.classList.remove('entering');void el.offsetWidth;el.classList.add('entering');}
  requestAnimationFrame(()=>{if(typeof onFactoryResize==='function')onFactoryResize();});
  tickDashClock();clearInterval(dashClock);dashClock=setInterval(tickDashClock,15000);
  el.querySelector('#dashClose')?.focus({preventScroll:true});
@@ -1023,7 +1022,7 @@ function closeEquipDash(keepSelection=false){
  document.body.classList.remove('dash-open');
  el.classList.remove('entering');el.classList.add('closing');
  clearTimeout(dashHideTimer);
- dashHideTimer=setTimeout(()=>{if(el.classList.contains('closing')){el.hidden=true;el.classList.remove('closing','expanded');}},matchMedia('(prefers-reduced-motion: reduce)').matches?0:260);
+ dashHideTimer=setTimeout(()=>{if(el.classList.contains('closing')){el.hidden=true;el.classList.remove('closing');}},matchMedia('(prefers-reduced-motion: reduce)').matches?0:260);
  clearInterval(dashClock);dashClock=0;
  if(typeof onFactoryResize==='function')onFactoryResize();
  const was=dashRoot;dashRoot=null;
@@ -1032,7 +1031,7 @@ function closeEquipDash(keepSelection=false){
  if(!keepSelection)dashFocus?.focus?.({preventScroll:true});
 }
 let dashHideTimer=0;
-document.getElementById('dashGrip')?.addEventListener('click',()=>{const el=document.getElementById('equipDash');el?.classList.toggle('expanded');requestAnimationFrame(()=>{if(typeof onFactoryResize==='function')onFactoryResize();});});
+function dashCoversMap(){return document.body.classList.contains('dash-open')&&matchMedia('(max-width:900px)').matches;}
 function refreshEquipDash(){if(dashRoot&&!document.getElementById('equipDash')?.hidden)renderEquipDash();}
 document.getElementById('dashClose')?.addEventListener('click',()=>closeEquipDash());
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&dashRoot&&!document.querySelector('dialog[open]')){event.preventDefault();closeEquipDash();}});
@@ -1066,13 +1065,13 @@ function factoryNeedsMotion(){
 }
 function stopFactoryRender(){if(factory3d.loop){cancelAnimationFrame(factory3d.loop);factory3d.loop=0;}}
 function kickFactoryRender(){
- if(!factory3d.ready||factory3d.mode==='flat'||document.hidden||document.body.classList.contains('inspection-open'))return;
+ if(!factory3d.ready||factory3d.mode==='flat'||document.hidden||document.body.classList.contains('inspection-open')||dashCoversMap())return;
  if(factory3d.loop)return;
  factory3d.loop=requestAnimationFrame(factoryFrame);
 }
 function factoryFrame(now){
  factory3d.loop=0;
- if(!factory3d.ready||factory3d.mode==='flat'||document.hidden||document.body.classList.contains('inspection-open'))return;
+ if(!factory3d.ready||factory3d.mode==='flat'||document.hidden||document.body.classList.contains('inspection-open')||dashCoversMap())return;
  const animating=stepFactoryAnim(now);
  if(!animating)factory3d.controls.update();
  animateFactoryStatus(now);
@@ -2170,7 +2169,6 @@ body.layout-edit .equip-label{cursor:grab;touch-action:none}
 #equipDash{position:fixed;top:10px;right:10px;bottom:10px;width:min(860px,58vw);z-index:150;display:flex;flex-direction:column;color:#e2e8f0;background:radial-gradient(ellipse at 35% 40%,rgba(18,48,75,.97) 0%,rgba(8,22,38,.97) 55%,rgba(4,10,20,.98) 100%);border:1px solid rgba(56,189,248,.45);border-radius:18px;box-shadow:-24px 0 60px rgba(0,0,0,.55),0 0 0 1px rgba(56,189,248,.08) inset;overflow:hidden;backdrop-filter:blur(6px)}
 #equipDash.entering{animation:dashIn .42s cubic-bezier(.2,.8,.2,1) both}
 #equipDash.closing{animation:dashOut .26s ease-in both;pointer-events:none}
-.dash-grip{display:none}
 #equipDash.entering .dash-card,#equipDash.entering .dash-chip{animation:dashRise .45s cubic-bezier(.2,.8,.2,1) both}
 #equipDash.entering .dash-side>.dash-card:nth-child(1),#equipDash.entering .dash-chip:nth-child(1){animation-delay:.12s}
 #equipDash.entering .dash-side>.dash-card:nth-child(2),#equipDash.entering .dash-chip:nth-child(2){animation-delay:.18s}
@@ -2266,16 +2264,12 @@ body.layout-edit .equip-label{cursor:grab;touch-action:none}
 body.dash-open #orbit3dPad,body.dash-open #inspectionEntry,body.dash-open #pushSetupBtn,body.dash-open .touch-help{display:none!important}
 @media(max-width:900px){body.dash-open #modelVersion{display:none}}
 @media(max-width:900px){
- #equipDash{top:auto;left:0;right:0;bottom:0;width:auto;height:58vh;height:58dvh;border-radius:20px 20px 0 0;border-bottom:0;box-shadow:0 -18px 44px rgba(0,0,0,.6);transition:height .35s cubic-bezier(.2,.8,.2,1)}
- #equipDash.expanded{height:calc(100vh - 56px);height:calc(100dvh - 56px)}
+ #equipDash{inset:0;width:auto;height:auto;border:0;border-radius:0;box-shadow:none;backdrop-filter:none;background:radial-gradient(ellipse at 35% 40%,#12304b 0%,#081626 55%,#040a14 100%)}
  @keyframes dashIn{from{opacity:.4;transform:translateY(105%)}to{opacity:1;transform:none}}
  @keyframes dashOut{to{opacity:0;transform:translateY(105%)}}
- .dash-grip{display:flex;justify-content:center;align-items:center;width:100%;min-height:22px;padding:8px 0 2px;border:0;background:transparent;cursor:pointer;flex:none}
- .dash-grip i{width:44px;height:5px;border-radius:3px;background:#2b6f8c}
- .dash-head::after{display:none}
  .dash-body{display:flex;flex-direction:column;padding:8px 10px calc(14px + env(safe-area-inset-bottom))}
  .dash-body>*{flex:none}.dash-hero{order:1}.dash-side{order:2}.dash-trend{order:3}
- .dash-head{grid-template-columns:auto 1fr;padding:2px 10px 8px}
+ .dash-head{grid-template-columns:auto 1fr;padding:calc(8px + env(safe-area-inset-top)) 10px 8px}
  #dashClock{display:none}
  .dash-title{text-align:right}.dash-title h2{font-size:18px}
  .dash-hero{min-height:0}
