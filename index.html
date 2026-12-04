@@ -173,7 +173,7 @@ body.panel-open .equipment-tools{display:none}
 </style>
 </head>
 <body class="view-3d">
-<div id="modelVersion" style="position:fixed;z-index:37;left:8px;bottom:2px;color:#a9c9df;font-size:10px;pointer-events:none">設備地圖 V20 · 3D 預設 · 查檢清單 V6 · 同步 R4</div><div id="app"><div id="factory3d" aria-label="工廠 3D 視圖"></div><div id="factory3dLabels"></div><p id="factory3dLoading" role="status">正在建立廠區 3D 視圖…</p><div id="canvas"><div id="flatViewport" aria-label="工廠設備地圖"><div id="flatMap"><img id="flatImage" src="factory-map-clean-v13.svg" alt="已確認的工廠設備配置" width="1024" height="1536" draggable="false" decoding="async" fetchpriority="high"><div id="oldFinishingFloor" aria-hidden="true"></div><div id="shiftedSMF" class="shiftedFinishing" aria-hidden="true"></div><div id="shiftedICC" class="shiftedFinishing" aria-hidden="true"></div><img id="drycleanFront" src="assets/dryclean-front.svg" alt="" width="94" height="119" draggable="false"><div id="hotspots"></div></div></div></div>
+<div id="modelVersion" style="position:fixed;z-index:37;left:8px;bottom:2px;color:#a9c9df;font-size:10px;pointer-events:none">設備地圖 V21 · 3D 預設 · 查檢清單 V6 · 同步 R4</div><div id="app"><div id="factory3d" aria-label="工廠 3D 視圖"></div><div id="factory3dLabels"></div><p id="factory3dLoading" role="status">正在建立廠區 3D 視圖…</p><div id="canvas"><div id="flatViewport" aria-label="工廠設備地圖"><div id="flatMap"><img id="flatImage" src="factory-map-clean-v13.svg" alt="已確認的工廠設備配置" width="1024" height="1536" draggable="false" decoding="async" fetchpriority="high"><div id="oldFinishingFloor" aria-hidden="true"></div><div id="shiftedSMF" class="shiftedFinishing" aria-hidden="true"></div><div id="shiftedICC" class="shiftedFinishing" aria-hidden="true"></div><img id="drycleanFront" src="assets/dryclean-front.svg" alt="" width="94" height="119" draggable="false"><div id="hotspots"></div></div></div></div>
 <div class="top">
   <div class="logo"><span class="logo-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 20h18M4 20V9l5-3v14M13 20V5l7-3v18"/></svg></span><span class="logo-text"><b>百麒洗滌廠</b><small>3D 設備監控</small></span></div>
   <select id="filter"><option>全部設備</option><option>洗衣設備</option><option>折疊設備</option><option>烘乾設備</option><option>燙床設備</option><option>整燙設備</option><option>周邊設備</option></select>
@@ -184,6 +184,7 @@ body.panel-open .equipment-tools{display:none}
 <div class="side"><button>▧<br>地圖</button><button>⚙<br>設備</button><button>✓<br>清潔</button><button>◷<br>保養</button><button>⚒<br>維修</button></div>
 <div class="palette"><h3>設備分類 · 點選分類查看機台</h3><div class="items" id="items"></div></div>
 <div class="map-tools" aria-label="地圖操作"><span class="map-title">地圖</span><button id="mapZoomOut" aria-label="縮小地圖">－</button><button id="mapZoomIn" aria-label="放大地圖">＋</button><button id="mapHome">全圖</button></div>
+<div id="layoutEditBar" role="toolbar" aria-label="設備擺放" hidden><b>擺放模式</b><span id="layoutEditTarget">拖曳設備移動；點一下選取後可旋轉</span><span class="layout-btns"><button id="layoutRotL" type="button" title="逆時針 15°（Q）" disabled>⟲ 15°</button><button id="layoutRotR" type="button" title="順時針 15°（E）" disabled>⟳ 15°</button><button id="layoutRot90" type="button" title="轉 90°" disabled>轉 90°</button><button id="layoutUndo" type="button" title="復原（Ctrl+Z）" disabled>復原</button><button id="layoutDone" type="button" class="active">完成</button></span><small id="layoutEditStatus" aria-live="polite"></small></div>
 <div id="orbit3dPad" role="toolbar" aria-label="3D 視角操作">
 <button id="compass3d" type="button" title="轉回正北方向" aria-label="轉回正北方向"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" stroke-opacity=".35"/><g id="compassNeedle"><path d="M20 6 24.5 20h-9Z" fill="#fb7185"/><path d="M20 34 15.5 20h9Z" fill="#cbd5e1"/><text x="20" y="5.2" text-anchor="middle" font-size="6" font-weight="800" fill="#fda4af">北</text></g><circle cx="20" cy="20" r="2.4" fill="#0b1b2b" stroke="#e2e8f0" stroke-width=".8"/></svg></button>
 <button id="rotL3d" type="button" title="向左轉 45°（←）" aria-label="向左轉 45 度"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 3v4.5h4.5"/></svg></button>
@@ -194,6 +195,7 @@ body.panel-open .equipment-tools{display:none}
 <button id="zoomOut3d" type="button" title="縮小（-）" aria-label="縮小"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M8 11h6M16 16l4.5 4.5"/></svg></button>
 <button id="autoRotate3d" type="button" title="自動環繞旋轉" aria-label="自動環繞旋轉"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="9" ry="4"/><path d="m17 6.5 2.5 1.6-1.1 2.7"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg></button>
 <button id="orbitPanBtn" type="button" title="切換為單指平移" aria-label="切換為單指平移" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18"/><path d="m9 6 3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg></button>
+<button id="layoutEdit3d" type="button" title="擺放模式：拖曳調整設備位置（需管理權限）" aria-label="擺放模式：拖曳調整設備位置" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12M11 11.5v-2a1.5 1.5 0 0 1 3 0V12M14 10.5a1.5 1.5 0 0 1 3 0V12M17 11.5a1.5 1.5 0 0 1 3 0V16a6 6 0 0 1-6 6h-1.5a6 6 0 0 1-4.9-2.6L4.3 15a1.6 1.6 0 0 1 2.5-2L8 14.5"/></svg></button>
 <button id="home3d" type="button" title="回到全景（0 或雙擊空白處）" aria-label="回到全景"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><rect x="8.5" y="8.5" width="7" height="7" rx="1"/></svg></button>
 </div>
 
@@ -295,7 +297,7 @@ function setSyncBadge(text,ok=false){
  el.style.borderColor=ok?'#1bd58d':'#245b88';
  el.style.color=ok?'#8ff1c6':'#a9c9df';
  const version=document.getElementById('modelVersion');
- if(version)version.textContent='設備地圖 V20 · 3D 預設 · 查檢清單 V6 · 同步 R4｜'+text;
+ if(version)version.textContent='設備地圖 V21 · 3D 預設 · 查檢清單 V6 · 同步 R4｜'+text;
 }
 function shortMapName(name){return String(name).replace(/^直式洗衣機\s*#/,"洗衣機 #").replace(/（L 型 (後段|末段)）/,"（L 型）");}
 function applyEquipmentName(root,name){
@@ -363,6 +365,12 @@ document.getElementById('repairForm').onsubmit=async e=>{
 
 const layoutFields=['name','status','cleaningLastDate','cleaningCycleDays','maintenanceLastDate','maintenanceCycleDays','commissionedDate','notes'];
 const dirtyMetadataIds=new Set(JSON.parse(localStorage.getItem('factoryFixedPendingIds')||'[]'));
+// 3D 擺放模式移動過的設備：只有這些設備會把 x、z、rotationY 一起寫回 NAS。
+const poseFields=['x','z','rotationY'],POSE_KEY='factoryPosePendingV1';
+let pendingPoses=(()=>{try{const v=JSON.parse(localStorage.getItem(POSE_KEY)||'{}');return v&&typeof v==='object'&&!Array.isArray(v)?v:{};}catch{return {};}})();
+function persistPendingPoses(){try{if(Object.keys(pendingPoses).length)localStorage.setItem(POSE_KEY,JSON.stringify(pendingPoses));else localStorage.removeItem(POSE_KEY);}catch{}}
+function syncFieldsFor(id){return pendingPoses[String(id)]?layoutFields.concat(poseFields):layoutFields;}
+function withPendingPose(row){const p=pendingPoses[String(row.id)];return p?{...row,x:p.x,z:p.z,rotationY:p.rotationY}:row;}
 let layoutBaseline=null,hasUnsyncedLayoutChanges=false,savePromise=null,syncRequested=false;
 function normalizeNasRow(v){
  const date=k=>v[k]?String(v[k]).slice(0,10):'';
@@ -375,7 +383,7 @@ function mergeLayoutChanges(local,baseline,remote){
  const writes=[],expectedVersions={},merged=new Map(remote.map(v=>[String(v.id),{...v}]));
  for(const row of local){
   const id=String(row.id),base=baseline.get(id),latest=merged.get(id);
-  const changed=layoutFields.filter(k=>!base||row[k]!==base[k]);
+  const fields=syncFieldsFor(id),changed=fields.filter(k=>!base||row[k]!==base[k]);
   // A newly added map machine is created only after an administrator explicitly
   // presses Save. Existing missing records still require manual investigation.
   if(!latest&&id==='DRYCLEAN-01'){
@@ -388,7 +396,7 @@ function mergeLayoutChanges(local,baseline,remote){
    if(base&&latest[k]!==base[k]&&latest[k]!==row[k])throw new Error('設備 '+id+' 的 '+k+' 已被另一台裝置修改；尚未覆蓋 NAS');
    next[k]=row[k];
   }
-  if(latest&&layoutFields.every(k=>next[k]===latest[k]))continue;
+  if(latest&&fields.every(k=>next[k]===latest[k]))continue;
   writes.push(next);expectedVersions[id]=latest?.version??null;merged.set(id,next);
  }
  return {writes,expectedVersions,merged};
@@ -439,10 +447,11 @@ async function loadRemoteLayout(){
  nasReadState.positions=positions;const byId=new Map(positions.map(v=>[String(v.id).trim(),v]));
  const qrReadOnly=!canManage()&&(()=>{try{return /^[a-f0-9]{64}$/i.test(JSON.parse(localStorage.getItem('baiqiPushMemberV2')||'null')?.deviceToken||'');}catch{return false;}})();
  if(qrReadOnly&&dirtyMetadataIds.size)localStorage.setItem('factoryFixedReadOnlyRecovery',JSON.stringify({at:new Date().toISOString(),positions:getPositionData()}));
- groups.forEach(r=>{const v=byId.get(r.userData.id);if(v&&(qrReadOnly||!dirtyMetadataIds.has(r.userData.id)))applyMetadata(r,v);if(v)rememberScenePose(r,v);});
+ groups.forEach(r=>{const v=byId.get(r.userData.id);if(v&&(qrReadOnly||!dirtyMetadataIds.has(r.userData.id)))applyMetadata(r,v);if(v&&(qrReadOnly||!pendingPoses[r.userData.id]))rememberScenePose(r,v);});
  // QR-enrolled read-only devices must not keep obsolete pending-edit markers
  // that suppress future NAS refreshes. Preserve local data in storage for recovery.
  if(qrReadOnly&&dirtyMetadataIds.size){dirtyMetadataIds.clear();localStorage.removeItem('factoryFixedPendingIds');hasUnsyncedLayoutChanges=false;}
+ if(qrReadOnly){pendingPoses={};persistPendingPoses();}
  const baseline=new Map(getPositionData().map(v=>[String(v.id),{...v}]));
  // Baseline keeps raw NAS metadata, so intentional numbering migrations are visible on save.
  for(const row of positions)baseline.set(String(row.id),normalizeNasRow(row));layoutBaseline=baseline;
@@ -459,7 +468,7 @@ function saveRemoteLayout(){
    if(!layoutBaseline)throw new Error('尚未取得 NAS 基準資料；請先讀取 NAS 再編輯');
    do{
     syncRequested=false;
-    const snapshot=getPositionData().filter(r=>dirtyMetadataIds.has(r.id));
+    const snapshot=getPositionData().filter(r=>dirtyMetadataIds.has(r.id)).map(withPendingPose);
     const payload=await fetchNasLayout();
     if(payload.syncVersion!==2)throw new Error('NAS 服務需更新到同步 R3；尚未送出資料');
     const {writes,expectedVersions,merged}=mergeLayoutChanges(snapshot,layoutBaseline,payload.positions.map(normalizeNasRow));
@@ -480,11 +489,11 @@ function saveRemoteLayout(){
     nasReadState.positions=[...merged.values()];nasReadState.ok=true;
     nasReadState.at=new Date().toLocaleTimeString('zh-TW',{timeZone:'Asia/Taipei'});
     // Diagnostics accept normalized rows, which retain the stable equipment ID/name.
-    hasUnsyncedLayoutChanges=getPositionData().filter(row=>dirtyMetadataIds.has(row.id)).some(row=>layoutFields.some(k=>row[k]!==layoutBaseline.get(String(row.id))?.[k]));
+    hasUnsyncedLayoutChanges=getPositionData().filter(row=>dirtyMetadataIds.has(row.id)).map(withPendingPose).some(row=>syncFieldsFor(row.id).some(k=>row[k]!==layoutBaseline.get(String(row.id))?.[k]));
     try{localStorage.setItem(SYNC_KEY,JSON.stringify(getPositionData()));}catch(err){}
     apiAvailable=true;nasReadState.status='NAS 已同步';setSyncBadge(nasReadState.status,true);renderNasReadDetails();requestSceneRender();
    }while(syncRequested);
-   if(!hasUnsyncedLayoutChanges){dirtyMetadataIds.clear();localStorage.removeItem('factoryFixedPendingIds');}success=true;return true;
+   if(!hasUnsyncedLayoutChanges){dirtyMetadataIds.clear();localStorage.removeItem('factoryFixedPendingIds');pendingPoses={};persistPendingPoses();}success=true;return true;
   }catch(err){
    hasUnsyncedLayoutChanges=true;nasReadState.status=err.name==='AbortError'?'NAS 同步逾時，請確認後再儲存':err.message;
    setSyncBadge(nasReadState.status);renderNasReadDetails();return false;
@@ -521,7 +530,7 @@ function savePositions(){
 }
 function restoreSavedPositions(){
  try{const saved=JSON.parse(localStorage.getItem(SYNC_KEY)||localStorage.getItem('factory3dPositions')||'[]');
- const byId=new Map(saved.map(v=>[String(v.id),v]));groups.forEach(r=>{const v=byId.get(r.userData.id);if(v){applyMetadata(r,v);rememberScenePose(r,v);}});return true;}catch(err){return false;}
+ const byId=new Map(saved.map(v=>[String(v.id),v]));groups.forEach(r=>{const v=byId.get(r.userData.id);if(v){applyMetadata(r,v);rememberScenePose(r,v);}const p=pendingPoses[r.userData.id];if(p)rememberScenePose(r,p);});return true;}catch(err){return false;}
 }
 
 
@@ -557,7 +566,7 @@ viewport.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return
 function endPointer(e,cancel=false){if(!pointers.has(e.pointerId))return;e.preventDefault();if(tap&&tap.id===e.pointerId&&!tap.moved&&!multitouch&&!cancel)select(tap.root);pointers.delete(e.pointerId);if(tap?.id===e.pointerId)tap=null;previous=metrics();if(!pointers.size){multitouch=false;viewport.classList.remove('dragging');}}
 viewport.addEventListener('pointerup',e=>endPointer(e));viewport.addEventListener('pointercancel',e=>endPointer(e,true));viewport.addEventListener('wheel',e=>{e.preventDefault();zoomMap(Math.exp(-e.deltaY*.0015),e);},{passive:false});viewport.addEventListener('contextmenu',e=>e.preventDefault());addEventListener('blur',()=>{pointers.clear();previous=null;tap=null;viewport.classList.remove('dragging');});
 document.getElementById('mapZoomIn').onclick=()=>zoomMap(1.3);document.getElementById('mapZoomOut').onclick=()=>zoomMap(1/1.3);document.getElementById('mapHome').onclick=frameFactory;document.getElementById('resetBtn').onclick=()=>{frameFactory();if(factory3d.ready&&document.body.classList.contains('view-3d'))setFactoryCamera(factory3d.mode==='top'?'top':'overview');};document.getElementById('view3dBtn').onclick=()=>setViewMode('3d');document.getElementById('viewTopBtn').onclick=()=>setViewMode('top');document.getElementById('viewFlatBtn').onclick=()=>setViewMode('flat');document.getElementById('orbitPanBtn').onclick=toggleFactoryPan;document.getElementById('close').onclick=closePanel;document.getElementById('search').oninput=requestSceneRender;document.getElementById('filter').onchange=requestSceneRender;addEventListener('resize',()=>{frameFactory();onFactoryResize();});
-const factory3d={ready:false,failed:false,mode:'3d',pan:false,mobile:false,pickables:[],loop:0,paused:false,center:{x:0,z:0},span:40};
+const factory3d={edit:false,editRoot:null,undo:[],drag:null,pushTimer:0,ready:false,failed:false,mode:'3d',pan:false,mobile:false,pickables:[],loop:0,paused:false,center:{x:0,z:0},span:40};
 restoreSavedPositions();requestSceneRender();frameFactory();document.getElementById('flatImage').addEventListener('load',frameFactory);setTimeout(loadRemoteLayout,0);setInterval(()=>refreshEquipmentFromNas(),15000);
 // 查檢資料使用獨立儲存空間；不改動 NAS 版位 API。
 const INSPECTION_KEY='factory-inspection-v1';
@@ -889,7 +898,7 @@ const FACTORY_PULSE_KEYS=new Set(['issue','overdue','maint']);
 function factoryNeedsMotion(){
  if(factory3d.anim||factory3d.controls?.autoRotate)return true;
  if(factory3d.mobile)return false;
- return !!selected||factory3d.pulsing>0;
+ return !!selected||!!factory3d.editRoot||factory3d.pulsing>0;
 }
 function stopFactoryRender(){if(factory3d.loop){cancelAnimationFrame(factory3d.loop);factory3d.loop=0;}}
 function kickFactoryRender(){
@@ -1065,11 +1074,11 @@ function animateFactoryStatus(now){
  }
  const sel=factory3d.selection;
  if(sel){
-  const g=selected?.userData?.mesh3d;
+  const focus=factory3d.editRoot||selected,g=focus?.userData?.mesh3d;
   if(g&&g.visible){
    sel.visible=true;
    sel.position.set(g.position.x,g.position.y+.06,g.position.z);
-   const fp=selected.userData.footprint3d||{length:2,width:2};
+   const fp=focus.userData.footprint3d||{length:2,width:2};
    const r=Math.max(fp.length,fp.width)*.78+.35;
    sel.scale.set(r,r,1);
    if(!factory3d.mobile)sel.rotation.z=t*.8;
@@ -1144,6 +1153,7 @@ function factoryHit(event){
 }
 function pickFactory(event){
  const root=factoryHit(event);
+ if(factory3d.edit){setEditRoot(root);return;}
  if(root){select(root);focusFactoryMachine(root);}
 }
 function hoverFactory(root){
@@ -1151,7 +1161,7 @@ function hoverFactory(root){
  factory3d.hover?.userData.label3d?.classList.remove('hover');
  factory3d.hover=root||null;
  root?.userData.label3d?.classList.add('hover');
- factory3d.renderer.domElement.style.cursor=root?'pointer':'';
+ factory3d.renderer.domElement.style.cursor=root?(factory3d.edit?'grab':'pointer'):'';
  kickFactoryRender();
 }
 function machineFootprint(root){
@@ -1372,8 +1382,8 @@ function initFactory3D(THREE){
   const mark=el.querySelector('.equip-mark');
   mark.hidden=!visual.mark;
   if(visual.mark)mark.textContent=visual.mark;
-  el.addEventListener('pointerdown',event=>event.stopPropagation());
-  el.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();select(root);focusFactoryMachine(root);});
+  el.addEventListener('pointerdown',event=>{event.stopPropagation();if(factory3d.edit)startPlacementDrag(root,event);});
+  el.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();if(factory3d.edit){setEditRoot(root);return;}select(root);focusFactoryMachine(root);});
   el.addEventListener('pointerenter',()=>{if(!factory3d.mobile)hoverFactory(root);});
   el.addEventListener('pointerleave',()=>{if(factory3d.hover===root)hoverFactory(null);});
   labels.appendChild(el);
@@ -1467,6 +1477,7 @@ function initFactory3D(THREE){
  });
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stopFactoryRender();else if(document.body.classList.contains('view-3d'))kickFactoryRender();});
  wireFactoryPad();
+ wireLayoutEdit();
  new MutationObserver(()=>{const open=document.body.classList.contains('panel-open');if(open!==factory3d.panelOpen){factory3d.panelOpen=open;setTimeout(onFactoryResize,0);}}).observe(document.body,{attributes:true,attributeFilter:['class']});
 }
 function wireFactoryPad(){
@@ -1490,6 +1501,166 @@ function wireFactoryPad(){
   event.preventDefault();act();
  });
 }
+// ---------- 擺放模式：拖曳設備調整 3D 位置，寫回 NAS 的 x、z、rotation_y ----------
+function currentPose(root){
+ const d=root.userData;
+ return {x:Number.isFinite(d.sceneX)?d.sceneX:root.position.x,z:Number.isFinite(d.sceneZ)?d.sceneZ:root.position.z,rotationY:Number.isFinite(d.sceneRotationY)?d.sceneRotationY:(Number(root.rotation?.y)||0)};
+}
+function applyPose(root,pose){
+ root.userData.sceneX=pose.x;root.userData.sceneZ=pose.z;root.userData.sceneRotationY=pose.rotationY;
+ const g=root.userData.mesh3d;
+ if(g){const p=scenePoint(root);g.position.set(p.x,p.y,p.z);g.rotation.y=pose.rotationY;}
+ kickFactoryRender();
+}
+function setLayoutStatus(text,state){
+ const el=document.getElementById('layoutEditStatus');
+ if(!el)return;
+ el.textContent=text||'';el.dataset.state=state||'';
+}
+function setEditRoot(root){
+ factory3d.editRoot=root||null;
+ const name=document.getElementById('layoutEditTarget');
+ if(name)name.textContent=root?'已選：'+shortMapName(root.userData.name):'拖曳設備移動；點一下選取後可旋轉';
+ for(const id of ['layoutRotL','layoutRotR','layoutRot90'])document.getElementById(id)?.toggleAttribute('disabled',!root);
+ groups.forEach(r=>r.userData.label3d?.classList.toggle('selected',r===root));
+ kickFactoryRender();
+}
+function commitPose(root,prev){
+ const next=currentPose(root);
+ if(prev&&prev.x===next.x&&prev.z===next.z&&prev.rotationY===next.rotationY)return;
+ if(prev){factory3d.undo.push({root,pose:prev});if(factory3d.undo.length>50)factory3d.undo.shift();}
+ document.getElementById('layoutUndo')?.toggleAttribute('disabled',!factory3d.undo.length);
+ pendingPoses[String(root.userData.id)]=next;persistPendingPoses();
+ dirtyMetadataIds.add(root.userData.id);
+ scheduleLayoutPush();
+}
+function scheduleLayoutPush(delay=900){
+ clearTimeout(factory3d.pushTimer);
+ setLayoutStatus('尚未儲存…','pending');
+ factory3d.pushTimer=setTimeout(pushLayoutNow,delay);
+}
+async function pushLayoutNow(){
+ clearTimeout(factory3d.pushTimer);factory3d.pushTimer=0;
+ if(!Object.keys(pendingPoses).length){setLayoutStatus('');return true;}
+ setLayoutStatus('儲存到 NAS…','pending');
+ const ok=await savePositions();
+ if(ok)setLayoutStatus('已存到 NAS ✓','ok');
+ else setLayoutStatus('已暫存在此裝置；NAS 恢復後按「同步資料」','error');
+ return ok;
+}
+function toggleLayoutEdit(force){
+ const on=typeof force==='boolean'?force:!factory3d.edit;
+ if(on&&!canManage()){toast('需要管理權限才能調整位置');return;}
+ if(on&&!factory3d.ready)return;
+ factory3d.edit=on;
+ document.body.classList.toggle('layout-edit',on);
+ document.getElementById('layoutEdit3d')?.classList.toggle('active',on);
+ document.getElementById('layoutEdit3d')?.setAttribute('aria-pressed',String(on));
+ const bar=document.getElementById('layoutEditBar');if(bar)bar.hidden=!on;
+ if(on){
+  select(null);stopAutoRotate();factory3d.undo=[];
+  document.getElementById('layoutUndo')?.setAttribute('disabled','');
+  setEditRoot(null);
+  setLayoutStatus(Object.keys(pendingPoses).length?'有位置尚未存到 NAS':'',Object.keys(pendingPoses).length?'error':'');
+  toast('擺放模式：拖曳設備移動，點選後可旋轉');
+ }else{
+  if(factory3d.pushTimer||Object.keys(pendingPoses).length)pushLayoutNow().then(ok=>toast(ok?'位置已存到 NAS':'位置已暫存在此裝置，尚未同步 NAS'));
+  setEditRoot(null);
+  if(factory3d.renderer)factory3d.renderer.domElement.style.cursor='';
+ }
+ setGestureHint('3d');
+ onFactoryResize();
+}
+function placementPlaneHit(event,y){
+ const T=globalThis.THREE,rect=factory3d.renderer.domElement.getBoundingClientRect();
+ if(!rect.width||!rect.height)return null;
+ factory3d.pointer.x=((event.clientX-rect.left)/rect.width)*2-1;
+ factory3d.pointer.y=-((event.clientY-rect.top)/rect.height)*2+1;
+ factory3d.raycaster.setFromCamera(factory3d.pointer,factory3d.camera);
+ const hit=new T.Vector3();
+ return factory3d.raycaster.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),-y),hit)?hit:null;
+}
+function startPlacementDrag(root,event){
+ const g=root?.userData.mesh3d;
+ if(!factory3d.edit||!g||factory3d.drag)return false;
+ const hit=placementPlaneHit(event,g.position.y);
+ if(!hit)return false;
+ event.preventDefault();event.stopPropagation();event.stopImmediatePropagation?.();
+ factory3d.drag={root,id:event.pointerId,offX:g.position.x-hit.x,offZ:g.position.z-hit.z,sx:event.clientX,sy:event.clientY,moved:false,prev:currentPose(root),y:g.position.y};
+ factory3d.controls.enabled=false;
+ setEditRoot(root);
+ factory3d.renderer.domElement.style.cursor='grabbing';
+ addEventListener('pointermove',movePlacementDrag,{passive:false});
+ addEventListener('pointerup',endPlacementDrag);
+ addEventListener('pointercancel',endPlacementDrag);
+ return true;
+}
+function movePlacementDrag(event){
+ const d=factory3d.drag;
+ if(!d||event.pointerId!==d.id)return;
+ event.preventDefault();
+ if(!d.moved&&Math.hypot(event.clientX-d.sx,event.clientY-d.sy)<5)return;
+ d.moved=true;
+ const hit=placementPlaneHit(event,d.y);
+ if(!hit)return;
+ const c=factory3d.center,f=factory3d.floor;
+ const nx=Math.min(c.x+f.w/2,Math.max(c.x-f.w/2,hit.x+d.offX)),nz=Math.min(c.z+f.d/2,Math.max(c.z-f.d/2,hit.z+d.offZ));
+ const round=v=>Math.round(v*10)/10;
+ applyPose(d.root,{x:round(nx/LAYOUT_TO_SCENE),z:round(nz/LAYOUT_TO_SCENE),rotationY:d.prev.rotationY});
+}
+function endPlacementDrag(event){
+ const d=factory3d.drag;
+ if(!d||event.pointerId!==d.id)return;
+ factory3d.drag=null;
+ removeEventListener('pointermove',movePlacementDrag);
+ removeEventListener('pointerup',endPlacementDrag);
+ removeEventListener('pointercancel',endPlacementDrag);
+ factory3d.controls.enabled=true;
+ factory3d.renderer.domElement.style.cursor='';
+ if(d.moved)commitPose(d.root,d.prev);
+}
+function rotateEditRoot(deg){
+ const root=factory3d.editRoot;
+ if(!root)return;
+ const prev=currentPose(root),full=Math.PI*2;
+ let r=prev.rotationY+deg*Math.PI/180;
+ r=((r%full)+full)%full;if(r>Math.PI)r-=full;
+ applyPose(root,{...prev,rotationY:Math.round(r*10000)/10000});
+ commitPose(root,prev);
+}
+function undoPlacement(){
+ const last=factory3d.undo.pop();
+ document.getElementById('layoutUndo')?.toggleAttribute('disabled',!factory3d.undo.length);
+ if(!last)return;
+ applyPose(last.root,last.pose);
+ pendingPoses[String(last.root.userData.id)]={...last.pose};persistPendingPoses();
+ dirtyMetadataIds.add(last.root.userData.id);
+ setEditRoot(last.root);
+ scheduleLayoutPush();
+}
+function wireLayoutEdit(){
+ const on=(id,fn)=>{const el=document.getElementById(id);if(el)el.onclick=event=>{event.preventDefault();fn();};};
+ on('layoutEdit3d',()=>toggleLayoutEdit());
+ on('layoutDone',()=>toggleLayoutEdit(false));
+ on('layoutRotL',()=>rotateEditRoot(-15));
+ on('layoutRotR',()=>rotateEditRoot(15));
+ on('layoutRot90',()=>rotateEditRoot(90));
+ on('layoutUndo',undoPlacement);
+ factory3d.renderer.domElement.addEventListener('pointerdown',event=>{
+  if(!factory3d.edit||event.button!==0)return;
+  if(factory3d.drag){event.stopImmediatePropagation();return;}
+  const root=factoryHit(event);
+  if(root)startPlacementDrag(root,event);
+ },{capture:true});
+ document.addEventListener('keydown',event=>{
+  if(!factory3d.edit||/^(INPUT|TEXTAREA|SELECT)$/.test(event.target?.tagName||''))return;
+  if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='z'){event.preventDefault();undoPlacement();}
+  else if(event.key==='q'||event.key==='Q'){event.preventDefault();rotateEditRoot(-15);}
+  else if(event.key==='e'||event.key==='E'){event.preventDefault();rotateEditRoot(15);}
+  else if(event.key==='Escape'){event.preventDefault();toggleLayoutEdit(false);}
+ });
+ addEventListener('beforeunload',()=>{if(factory3d.pushTimer)pushLayoutNow();});
+}
 function setViewMode(mode){
  const loading=document.getElementById('factory3dLoading');
  const showFlat=reason=>{
@@ -1499,7 +1670,7 @@ function setViewMode(mode){
   if(reason)toast(reason);
   return 'flat';
  };
- if(mode==='flat')return showFlat();
+ if(mode==='flat'){if(factory3d.edit)toggleLayoutEdit(false);return showFlat();}
  if(!factory3d.ready&&!bootFactory3D())return showFlat('3D 視圖無法載入，已改顯示平面地圖');
  const first=!factory3d.shown;
  document.body.classList.add('view-3d');document.body.classList.remove('view-flat');
@@ -1799,13 +1970,31 @@ body.view-flat #orbit3dPad,body.panel-open #orbit3dPad,body.inspection-open #orb
 .equip-label.hover{border-color:#e0f2fe!important;box-shadow:0 0 16px rgba(125,211,252,.75)!important;z-index:4}
 #factory3d{background:radial-gradient(ellipse at 50% 38%,#16304a 0%,#0a1726 55%,#03070e 100%)!important}
 @media(max-width:820px){
- #orbit3dPad{left:50%;right:auto;transform:translateX(-50%);grid-template-columns:repeat(10,32px);gap:4px;padding:5px;border-radius:14px}
- #orbit3dPad button{width:32px;height:34px;border-radius:9px!important}
+ #orbit3dPad{left:50%;right:auto;transform:translateX(-50%);grid-template-columns:repeat(11,30px);gap:3px;padding:5px;border-radius:14px}
+ #orbit3dPad button{width:30px;height:34px;border-radius:9px!important}
  #orbit3dPad button svg{width:18px;height:18px}
- #orbit3dPad #compass3d{grid-column:auto;width:32px;height:34px}
+ #orbit3dPad #compass3d{grid-column:auto;width:30px;height:34px}
  #orbit3dPad #compass3d svg{width:30px;height:30px}
 }
 @media(max-height:560px){#orbit3dPad{grid-template-columns:repeat(5,36px)}#orbit3dPad #compass3d{grid-column:auto;height:36px}#orbit3dPad #compass3d svg{width:32px;height:32px}#orbit3dPad button{width:36px;height:36px}}
 @media(pointer:coarse){#orbit3dPad{backdrop-filter:none;background:rgba(9,20,36,.94)}}
+/* layout edit (擺放模式) */
+#layoutEditBar{position:fixed;z-index:40;left:50%;top:84px;transform:translateX(-50%);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 10px;max-width:calc(100% - 16px);padding:8px 12px;border-radius:14px;background:rgba(66,32,4,.94);border:1px solid #f59e0b;box-shadow:0 8px 28px rgba(0,0,0,.5),0 0 18px rgba(245,158,11,.25);color:#fde68a;font-size:13px}
+#layoutEditBar[hidden]{display:none!important}
+#layoutEditBar b{color:#fff;letter-spacing:.05em}
+#layoutEditBar .layout-btns{display:flex;gap:5px;flex-wrap:wrap}
+#layoutEditBar button{min-height:34px;padding:5px 10px;border-radius:9px;border:1px solid rgba(253,230,138,.5);background:rgba(28,14,2,.9);color:#fef3c7;font-size:13px;cursor:pointer}
+#layoutEditBar button:disabled{opacity:.4;cursor:default}
+#layoutEditBar button.active{background:#d97706!important;border-color:#fbbf24!important;color:#fff!important;box-shadow:none!important}
+#layoutEditStatus{flex-basis:100%;text-align:center;font-size:11px;color:#fcd34d}
+#layoutEditStatus:empty{display:none}
+#layoutEditStatus[data-state="ok"]{color:#6ee7b7}
+#layoutEditStatus[data-state="error"]{color:#fda4af}
+#orbit3dPad #layoutEdit3d.active{background:linear-gradient(180deg,#d97706,#92400e)!important;border-color:#fbbf24!important}
+body.layout-edit #factory3d{box-shadow:inset 0 0 0 3px rgba(245,158,11,.55)}
+body.layout-edit #factory3d canvas{cursor:grab}
+body.layout-edit .touch-help,body.layout-edit #inspectionEntry,body.layout-edit #pushSetupBtn,body.layout-edit #syncBadge{display:none!important}
+body.layout-edit .equip-label{cursor:grab;touch-action:none}
+@media(max-width:1024px){#layoutEditBar{top:112px;font-size:11px;padding:5px 6px;gap:3px 6px;width:max-content}#layoutEditBar b{display:none}#layoutEditTarget{flex-basis:100%;text-align:center}#layoutEditBar .layout-btns{flex-wrap:nowrap;gap:4px}#layoutEditBar button{min-height:30px;padding:3px 8px;font-size:12px}#layoutEditStatus{font-size:10px}}
 </style>
 </body></html>
