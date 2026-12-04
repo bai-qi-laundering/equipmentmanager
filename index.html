@@ -173,7 +173,7 @@ body.panel-open .equipment-tools{display:none}
 </style>
 </head>
 <body class="view-3d">
-<div id="modelVersion" style="position:fixed;z-index:37;left:8px;bottom:2px;color:#a9c9df;font-size:10px;pointer-events:none">設備地圖 V21 · 3D 預設 · 查檢清單 V6 · 同步 R4</div><div id="app"><div id="factory3d" aria-label="工廠 3D 視圖"></div><div id="factory3dLabels"></div><p id="factory3dLoading" role="status">正在建立廠區 3D 視圖…</p><div id="canvas"><div id="flatViewport" aria-label="工廠設備地圖"><div id="flatMap"><img id="flatImage" src="factory-map-clean-v13.svg" alt="已確認的工廠設備配置" width="1024" height="1536" draggable="false" decoding="async" fetchpriority="high"><div id="oldFinishingFloor" aria-hidden="true"></div><div id="shiftedSMF" class="shiftedFinishing" aria-hidden="true"></div><div id="shiftedICC" class="shiftedFinishing" aria-hidden="true"></div><img id="drycleanFront" src="assets/dryclean-front.svg" alt="" width="94" height="119" draggable="false"><div id="hotspots"></div></div></div></div>
+<div id="modelVersion" style="position:fixed;z-index:37;left:8px;bottom:2px;color:#a9c9df;font-size:10px;pointer-events:none">設備地圖 V22 · 3D 預設 · 查檢清單 V6 · 同步 R4</div><div id="app"><div id="factory3d" aria-label="工廠 3D 視圖"></div><div id="factory3dLabels"></div><p id="factory3dLoading" role="status">正在建立廠區 3D 視圖…</p><div id="canvas"><div id="flatViewport" aria-label="工廠設備地圖"><div id="flatMap"><img id="flatImage" src="factory-map-clean-v13.svg" alt="已確認的工廠設備配置" width="1024" height="1536" draggable="false" decoding="async" fetchpriority="high"><div id="oldFinishingFloor" aria-hidden="true"></div><div id="shiftedSMF" class="shiftedFinishing" aria-hidden="true"></div><div id="shiftedICC" class="shiftedFinishing" aria-hidden="true"></div><img id="drycleanFront" src="assets/dryclean-front.svg" alt="" width="94" height="119" draggable="false"><div id="hotspots"></div></div></div></div>
 <div class="top">
   <div class="logo"><span class="logo-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 20h18M4 20V9l5-3v14M13 20V5l7-3v18"/></svg></span><span class="logo-text"><b>百麒洗滌廠</b><small>3D 設備監控</small></span></div>
   <select id="filter"><option>全部設備</option><option>洗衣設備</option><option>折疊設備</option><option>烘乾設備</option><option>燙床設備</option><option>整燙設備</option><option>周邊設備</option></select>
@@ -184,6 +184,10 @@ body.panel-open .equipment-tools{display:none}
 <div class="side"><button>▧<br>地圖</button><button>⚙<br>設備</button><button>✓<br>清潔</button><button>◷<br>保養</button><button>⚒<br>維修</button></div>
 <div class="palette"><h3>設備分類 · 點選分類查看機台</h3><div class="items" id="items"></div></div>
 <div class="map-tools" aria-label="地圖操作"><span class="map-title">地圖</span><button id="mapZoomOut" aria-label="縮小地圖">－</button><button id="mapZoomIn" aria-label="放大地圖">＋</button><button id="mapHome">全圖</button></div>
+<section id="equipDash" hidden role="dialog" aria-modal="true" aria-labelledby="dashName">
+<header class="dash-head"><button type="button" id="dashClose" class="dash-back" aria-label="返回廠區地圖">← 返回廠區</button><div class="dash-title"><small>百麒洗滌廠 · 設備看板</small><h2 id="dashName">設備</h2><span id="dashKind"></span></div><time id="dashClock"></time></header>
+<div id="dashBody" class="dash-body"></div>
+</section>
 <div id="layoutEditBar" role="toolbar" aria-label="設備擺放" hidden><b>擺放模式</b><span id="layoutEditTarget">拖曳設備移動；點一下選取後可旋轉</span><span class="layout-btns"><button id="layoutRotL" type="button" title="逆時針 15°（Q）" disabled>⟲ 15°</button><button id="layoutRotR" type="button" title="順時針 15°（E）" disabled>⟳ 15°</button><button id="layoutRot90" type="button" title="轉 90°" disabled>轉 90°</button><button id="layoutUndo" type="button" title="復原（Ctrl+Z）" disabled>復原</button><button id="layoutDone" type="button" class="active">完成</button></span><small id="layoutEditStatus" aria-live="polite"></small></div>
 <div id="orbit3dPad" role="toolbar" aria-label="3D 視角操作">
 <button id="compass3d" type="button" title="轉回正北方向" aria-label="轉回正北方向"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" stroke-opacity=".35"/><g id="compassNeedle"><path d="M20 6 24.5 20h-9Z" fill="#fb7185"/><path d="M20 34 15.5 20h9Z" fill="#cbd5e1"/><text x="20" y="5.2" text-anchor="middle" font-size="6" font-weight="800" fill="#fda4af">北</text></g><circle cx="20" cy="20" r="2.4" fill="#0b1b2b" stroke="#e2e8f0" stroke-width=".8"/></svg></button>
@@ -266,7 +270,7 @@ const regions=[["DESK-01", 56, 65, 60, 100], ["PACK-01", 132, 39, 65, 105], ["DE
 const viewport=document.getElementById('flatViewport'),flatMap=document.getElementById('flatMap');
 const view={scale:1,x:0,y:0};let fitScale=1;
 function setEquipmentScale(){}function syncEquipmentTools(){}function syncQuickRotate(){}function syncEquipmentSprite(){requestSceneRender();}
-function select(root){selected=root||null;groups.forEach(r=>{r.userData.hotspot.classList.toggle('selected',r===selected);r.userData.label3d?.classList.toggle('selected',r===selected);});if(root)openPanel(root);else closePanel();if(typeof kickFactoryRender==='function')kickFactoryRender();}
+function select(root){selected=root||null;groups.forEach(r=>{r.userData.hotspot.classList.toggle('selected',r===selected);r.userData.label3d?.classList.toggle('selected',r===selected);});if(root)openEquipDash(root);else{closePanel();closeEquipDash(true);}if(typeof kickFactoryRender==='function')kickFactoryRender();}
 function requestSceneRender(){applyFilters();groups.forEach(root=>{const el=root.userData.hotspot;el.setAttribute('aria-label',root.userData.name);const changed=root.userData.name!==root.userData.originalName;el.classList.toggle('renamed',changed);el.querySelector('.live-name').textContent=root.userData.name;});syncFactory3DScene();}
 function applyFilters(){const q=document.getElementById('search').value.trim().toLowerCase(),type=document.getElementById('filter').value;groups.forEach(r=>{r.visible=(!q||r.userData.name.toLowerCase().includes(q))&&(type==='全部設備'||r.userData.type===type);r.userData.hotspot.classList.toggle('dimmed',!r.visible);r.userData.hotspot.disabled=!r.visible;});}
 function applyView(){flatMap.style.transform=`translate(${view.x}px,${view.y}px) scale(${view.scale})`;flatMap.style.setProperty('--map-scale',view.scale);}
@@ -297,7 +301,7 @@ function setSyncBadge(text,ok=false){
  el.style.borderColor=ok?'#1bd58d':'#245b88';
  el.style.color=ok?'#8ff1c6':'#a9c9df';
  const version=document.getElementById('modelVersion');
- if(version)version.textContent='設備地圖 V21 · 3D 預設 · 查檢清單 V6 · 同步 R4｜'+text;
+ if(version)version.textContent='設備地圖 V22 · 3D 預設 · 查檢清單 V6 · 同步 R4｜'+text;
 }
 function shortMapName(name){return String(name).replace(/^直式洗衣機\s*#/,"洗衣機 #").replace(/（L 型 (後段|末段)）/,"（L 型）");}
 function applyEquipmentName(root,name){
@@ -617,6 +621,7 @@ function renderMapStatus(){
   el.title=root.userData.name+(text?'｜'+text:'');el.setAttribute('aria-label',el.title);
  }
  syncFactory3DStatus();
+ refreshEquipDash();
 }
 function pendingIssues(m){return inspectionState.records.filter(r=>r.machineId===m.id).flatMap(r=>r.items.filter(i=>i.result==='abnormal'&&!i.resolvedAt).map(i=>({record:r,item:i})));}
 function machineSummary(m){let due=machineTasks(m).map(t=>taskDue(m,t)).filter(Boolean).sort();const last=inspectionState.records.filter(r=>r.machineId===m.id).sort((a,b)=>a.date.localeCompare(b.date)||a.createdAt.localeCompare(b.createdAt)).at(-1);let cleaned=inspectionState.records.filter(r=>r.machineId===m.id&&r.items.some(i=>i.cleaning&&i.result==='normal')).sort((a,b)=>a.date.localeCompare(b.date)||a.createdAt.localeCompare(b.createdAt)).at(-1);const legacy=m.cleaningLastDate||'';return {due:due[0]||'',last,clean:cleaned&&cleaned.date>=legacy?(cleaned.actualAt||cleaned.date):legacy,issues:pendingIssues(m).length};}
@@ -872,6 +877,154 @@ function paintPanelStatus(root){
  const text=chip.querySelector('span');
  if(text)text.textContent=visual.label;
 }
+// ---------- 設備看板：點設備後的全螢幕介紹頁（只顯示系統內實際資料） ----------
+const DASH_ART={
+ washer:{src:'assets/washer-front.png'},dryer:{src:'assets/dryer-pfx120.png'},folding:{src:'assets/folding.png'},
+ lineICC:{src:'assets/finishing.png'},lineIRT:{src:'assets/finishing.png'},lineSMF:{src:'assets/finishing.png'},lineN5:{src:'assets/finishing.png'},
+ manganese:{src:'assets/manganese-front.png'},longPress:{src:'assets/press-front-v4.png'},tank:{src:'assets/tank.png'},water:{src:'assets/water.png'},
+ vertical:{src:'assets/washer-neo100.png'},dryclean:{atlas:[0,5]},crane:{atlas:[2,1]},pressZone:{atlas:[3,5]},shirt:{atlas:[1,4]},boiler:{atlas:[2,4]},
+ compressor:{atlas:[2,2]},office:{atlas:[3,2]},worktable:{atlas:[3,3]},fan:{atlas:[3,4]},packer:{atlas:[3,1]}
+};
+const DASH_ART_BY_ID={'W35-01':{src:'assets/washer-eco35b.png'},'W50-01':{src:'assets/washer-iwe50.png'}};
+const DASH_SERIES={checked:'#0ea5e9',abnormal:'#f43f5e'};
+const DASH_RESULT=[['normal','正常','#10b981','✓'],['abnormal','異常','#f43f5e','!'],['na','不適用','#64748b','–']];
+let dashRoot=null,dashClock=0,dashFocus=null;
+const dayDiff=(a,b)=>Math.round((Date.parse(b+'T00:00:00Z')-Date.parse(a+'T00:00:00Z'))/86400000);
+function dashArt(m){
+ const art=DASH_ART_BY_ID[m.id]||DASH_ART[m.kind];
+ if(!art)return '<div class="dash-noart"><span>尚無此設備圖片</span></div>';
+ if(art.src)return `<img src="${art.src}" alt="" draggable="false">`;
+ const [r,c]=art.atlas;
+ return `<div class="dash-atlas" style="background-position:${c/5*100}% ${r/3*100}%"></div>`;
+}
+function dashRepairs(root){
+ const id=root.userData.id;
+ return [...new Map([...(root.userData.repairs||[]),...(root.userData.serverRepairs||[]),...(typeof pendingRepairs!=='undefined'?pendingRepairs.filter(p=>p.equipmentId===id).map(p=>p.record):[])].map(r=>[r.id,r])).values()];
+}
+function dashData(root){
+ const m={...root.userData,onMap:true},s=machineSummary(m),today=taipeiToday();
+ const recs=inspectionState.records.filter(r=>r.machineId===m.id);
+ const since90=addDays(today,-89),result={normal:0,abnormal:0,na:0};
+ for(const r of recs)if(r.date>=since90)for(const i of r.items)if(i.result in result)result[i.result]++;
+ const weeks=[];
+ for(let k=11;k>=0;k--){const end=addDays(today,-7*k),start=addDays(end,-6);weeks.push({start,end,checked:0,abnormal:0});}
+ for(const r of recs){const w=weeks.find(w=>r.date>=w.start&&r.date<=w.end);if(!w)continue;w.checked+=r.items.length;w.abnormal+=r.items.filter(i=>i.result==='abnormal').length;}
+ const tasks=machineTasks(m).map(t=>({t,due:taskDue(m,t)})).filter(x=>x.due).sort((a,b)=>a.due.localeCompare(b.due));
+ const repairs=dashRepairs(root),cost=repairs.reduce((n,r)=>n+(typeof r.cost==='number'&&Number.isFinite(r.cost)&&r.cost>=0?r.cost:0),0);
+ return {m,s,today,recs,result,weeks,tasks,repairs,cost,visual:safeVisual(root)};
+}
+function dashDonut(result){
+ const total=DASH_RESULT.reduce((n,[k])=>n+result[k],0),R=52,C=2*Math.PI*R,gap=total>1?3:0;
+ let off=0,arcs='';
+ if(total){for(const [k,label,color] of DASH_RESULT){const v=result[k];if(!v)continue;const len=Math.max(0,v/total*C-gap);
+  arcs+=`<circle r="${R}" cx="70" cy="70" fill="none" stroke="${color}" stroke-width="16" stroke-dasharray="${len} ${C-len}" stroke-dashoffset="${-off}" transform="rotate(-90 70 70)"><title>${label}：${v} 項（${Math.round(v/total*100)}%）</title></circle>`;off+=v/total*C;}}
+ else arcs=`<circle r="${R}" cx="70" cy="70" fill="none" stroke="#1e3a52" stroke-width="16"/>`;
+ const legend=DASH_RESULT.map(([k,label,color,icon])=>`<li><i style="background:${color}">${icon}</i><span>${label}</span><b>${result[k]}</b><em>${total?Math.round(result[k]/total*100)+'%':'—'}</em></li>`).join('');
+ return `<div class="dash-donut"><svg viewBox="0 0 140 140" role="img" aria-label="近 90 天查檢結果：正常 ${result.normal}、異常 ${result.abnormal}、不適用 ${result.na}">${arcs}<text x="70" y="68" text-anchor="middle" class="dash-donut-num">${total}</text><text x="70" y="88" text-anchor="middle" class="dash-donut-cap">查檢項目</text></svg><ul>${legend}</ul></div>`;
+}
+function dashLineChart(weeks){
+ const W=600,H=190,L=34,Rp=56,T=14,B=26,max=Math.max(4,...weeks.map(w=>w.checked));
+ const nice=Math.ceil(max/4)*4,x=i=>L+i*(W-L-Rp)/(weeks.length-1),y=v=>T+(H-T-B)*(1-v/nice);
+ let grid='';for(let g=0;g<=4;g++){const v=nice*g/4;grid+=`<line x1="${L}" x2="${W-Rp}" y1="${y(v)}" y2="${y(v)}" class="dash-grid"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" class="dash-axis">${v}</text>`;}
+ const xl=weeks.map((w,i)=>i%2===1||i===weeks.length-1?`<text x="${x(i)}" y="${H-6}" text-anchor="middle" class="dash-axis">${w.end.slice(5).replace('-','/')}</text>`:'').join('');
+ const line=(k)=>{const pts=weeks.map((w,i)=>`${x(i).toFixed(1)},${y(w[k]).toFixed(1)}`).join(' ');const last=weeks.at(-1);
+  return `<polyline points="${pts}" fill="none" stroke="${DASH_SERIES[k]}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`+
+   weeks.map((w,i)=>w[k]?`<circle cx="${x(i)}" cy="${y(w[k])}" r="3.5" fill="${DASH_SERIES[k]}" stroke="#0b1726" stroke-width="2"/>`:'').join('')+
+   `<text x="${x(weeks.length-1)+8}" y="${labelY(k)}" class="dash-direct">${k==='checked'?'查檢':'異常'} ${last[k]}</text>`;};
+ const lastW=weeks.at(-1),ya=y(lastW.abnormal)+4,yc=Math.min(y(lastW.checked)+4,ya-14);
+ const labelY=k=>k==='abnormal'?Math.min(ya,H-B-4):yc;
+ const hits=weeks.map((w,i)=>`<rect class="dash-hit" x="${x(i)-(W-L-Rp)/(weeks.length-1)/2}" y="${T}" width="${(W-L-Rp)/(weeks.length-1)}" height="${H-T-B}" data-i="${i}"/>`).join('');
+ const isEmpty=weeks.every(w=>!w.checked);
+ const empty=isEmpty?`<text x="${(L+W-Rp)/2}" y="${H/2}" text-anchor="middle" class="dash-empty">近 12 週尚無查檢紀錄</text>`:'';
+ const summary=weeks.map(w=>`${w.start}～${w.end}：查檢 ${w.checked} 項、異常 ${w.abnormal} 項`).join('；');
+ return `<div class="dash-legend"><span><i style="background:${DASH_SERIES.checked}"></i>查檢項目數</span><span><i style="background:${DASH_SERIES.abnormal}"></i>異常項目數</span></div>
+ <div class="dash-chart"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="近 12 週每週查檢趨勢。${summary}">${grid}${xl}<line class="dash-cross" x1="0" x2="0" y1="${T}" y2="${H-B}" visibility="hidden"/>${isEmpty?'':line('checked')+line('abnormal')}${empty}${isEmpty?'':hits}</svg><div class="dash-tip" hidden></div></div>`;
+}
+function dashCycle(label,last,days,today){
+ if(!validDay(last)||!(days>0))return `<div class="dash-cycle"><div class="dash-cycle-top"><span>${label}</span><b class="muted">${validDay(last)?'未設定週期':'尚無紀錄'}</b></div><div class="dash-bar"><i style="width:0"></i></div></div>`;
+ const next=addDays(last,days),left=dayDiff(today,next),pct=Math.min(100,Math.max(0,(days-left)/days*100));
+ const state=left<0?'late':left<=Math.max(2,days*.15)?'soon':'ok';
+ const text=left<0?`逾期 ${-left} 天`:left===0?'今天到期':`剩 ${left} 天`;
+ return `<div class="dash-cycle" data-state="${state}"><div class="dash-cycle-top"><span>${label}</span><b>${text}</b></div><div class="dash-bar"><i style="width:${pct.toFixed(1)}%"></i></div><small>上次 ${last} → 下次 ${next}（每 ${days} 天）</small></div>`;
+}
+function renderEquipDash(){
+ const el=document.getElementById('equipDash');
+ if(!el||!dashRoot)return;
+ const root=dashRoot,d=dashData(root),m=d.m,s=d.s,today=d.today;
+ const age=equipmentServiceAge(m.commissionedDate);
+ const nextTasks=d.tasks.slice(0,4).map(({t,due})=>{const diff=dayDiff(today,due),st=diff<0?'late':diff===0?'today':'ok';
+  return `<li data-state="${st}"><span>${I(t.item)}</span><em>${I(PERIODS[t.period]||'自訂週期')}</em><b>${I(due)}</b><small>${diff<0?'逾期 '+(-diff)+' 天':diff===0?'今日':diff+' 天後'}</small></li>`;}).join('')||'<li class="muted">尚未設定查檢排程</li>';
+ const lastRec=s.last;
+ const info=[['設備編號',m.id],['類型',m.type||'—'],['廠商',m.vendor||'未填寫'],['位置',m.level||'一樓'],['啟用日期',m.commissionedDate||'未設定'],['使用年資',/^已使用/.test(age)?age.replace('已使用 ',''):'—']];
+ el.querySelector('#dashName').textContent=m.name;
+ el.querySelector('#dashKind').textContent=(m.type||'設備')+' · '+m.id;
+ el.querySelector('#dashBody').innerHTML=`
+ <section class="dash-hero" data-status="${d.visual.key}">
+  <div class="dash-chips">
+   <div class="dash-chip" data-status="${d.visual.key}"><span>目前狀態</span><b><i></i>${I(d.visual.label)}</b></div>
+   <div class="dash-chip"><span>下次查檢</span><b>${I(s.due||'待設定')}</b></div>
+   <div class="dash-chip"><span>上次清潔</span><b>${I(s.clean||'尚無紀錄')}</b></div>
+  </div>
+  <div class="dash-stage"><div class="dash-ring"></div><div class="dash-art">${dashArt(m)}</div></div>
+  <div class="dash-actions"><button type="button" id="dashInspect" class="dash-primary">✓ 開啟查檢清單</button><button type="button" id="dashEdit">${canManage()?'✎ 編輯資料・維修紀錄':'查看資料・維修紀錄'}</button></div>
+ </section>
+ <section class="dash-card dash-trend"><h3>查檢趨勢 <small>近 12 週</small></h3>${dashLineChart(d.weeks)}</section>
+ <aside class="dash-side">
+  <section class="dash-card"><h3>查檢結果 <small>近 90 天</small></h3>${dashDonut(d.result)}</section>
+  <section class="dash-card"><h3>設備資料</h3><div class="dash-info">${info.map(([k,v])=>`<div><span>${k}</span><b>${I(v)}</b></div>`).join('')}</div></section>
+  <section class="dash-card"><h3>清潔與保養</h3>${dashCycle('機台清潔',s.clean&&validDay(String(s.clean).slice(0,10))?String(s.clean).slice(0,10):m.cleaningLastDate,Number(m.cleaningCycleDays),today)}${dashCycle('定期保養',m.maintenanceLastDate,Number(m.maintenanceCycleDays),today)}<ul class="dash-tasks">${nextTasks}</ul></section>
+  <section class="dash-card"><h3>匯總資料</h3>
+   <div class="dash-total"><span>累計查檢紀錄</span><b>${d.recs.length.toLocaleString('zh-TW')}</b></div>
+   <ul class="dash-sum">
+    <li><i>⏱</i><span>最近查檢</span><b>${I(lastRec?lastRec.date+'（'+lastRec.operator+'）':'尚無紀錄')}</b></li>
+    <li data-state="${s.issues?'late':''}"><i>!</i><span>待處理異常</span><b>${s.issues} 項</b></li>
+    <li><i>🔧</i><span>維修紀錄</span><b>${d.repairs.length} 筆</b></li>
+    <li><i>$</i><span>維修金額合計</span><b>NT$ ${d.cost.toLocaleString('zh-TW',{maximumFractionDigits:0})}</b></li>
+   </ul></section>
+ </aside>`;
+ el.querySelector('#dashInspect').onclick=()=>{closeEquipDash(true);openInspection(root.userData.id);};
+ el.querySelector('#dashEdit').onclick=()=>{closeEquipDash(true);openPanel(root);};
+ wireDashChart(el,d.weeks);
+}
+function wireDashChart(el,weeks){
+ const box=el.querySelector('.dash-chart'),tip=box?.querySelector('.dash-tip'),cross=box?.querySelector('.dash-cross');
+ if(!box)return;
+ const show=rect=>{const i=Number(rect.dataset.i),w=weeks[i],r=rect.getBoundingClientRect(),b=box.getBoundingClientRect();
+  tip.innerHTML=`<b>${w.start.slice(5).replace('-','/')}～${w.end.slice(5).replace('-','/')}</b><span><i style="background:${DASH_SERIES.checked}"></i>查檢 ${w.checked} 項</span><span><i style="background:${DASH_SERIES.abnormal}"></i>異常 ${w.abnormal} 項</span>`;
+  tip.hidden=false;const cx=r.left+r.width/2-b.left;tip.style.left=Math.min(b.width-tip.offsetWidth-4,Math.max(4,cx+10))+'px';
+  const vx=Number(rect.getAttribute('x'))+Number(rect.getAttribute('width'))/2;cross.setAttribute('x1',vx);cross.setAttribute('x2',vx);cross.setAttribute('visibility','visible');};
+ const hide=()=>{tip.hidden=true;cross.setAttribute('visibility','hidden');};
+ box.querySelectorAll('.dash-hit').forEach(rect=>{rect.addEventListener('pointerenter',()=>show(rect));rect.addEventListener('pointerdown',()=>show(rect));});
+ box.addEventListener('pointerleave',hide);
+}
+function tickDashClock(){
+ const el=document.getElementById('dashClock');
+ if(el)el.textContent=new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date());
+}
+function openEquipDash(root){
+ const el=document.getElementById('equipDash');
+ if(!el||!root)return;
+ if(!dashRoot)dashFocus=document.activeElement;
+ dashRoot=root;
+ renderEquipDash();
+ el.hidden=false;document.body.classList.add('dash-open');
+ tickDashClock();clearInterval(dashClock);dashClock=setInterval(tickDashClock,15000);
+ el.querySelector('#dashClose')?.focus({preventScroll:true});
+ el.scrollTop=0;el.querySelector('#dashBody')?.scrollTo?.(0,0);
+}
+function closeEquipDash(keepSelection=false){
+ const el=document.getElementById('equipDash');
+ if(!el||el.hidden)return;
+ el.hidden=true;document.body.classList.remove('dash-open');
+ clearInterval(dashClock);dashClock=0;
+ const was=dashRoot;dashRoot=null;
+ if(!keepSelection&&selected===was)select(null);
+ if(typeof kickFactoryRender==='function')kickFactoryRender();
+ if(!keepSelection)dashFocus?.focus?.({preventScroll:true});
+}
+function refreshEquipDash(){if(dashRoot&&!document.getElementById('equipDash')?.hidden)renderEquipDash();}
+document.getElementById('dashClose')?.addEventListener('click',()=>closeEquipDash());
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&dashRoot&&!document.querySelector('dialog[open]')){event.preventDefault();closeEquipDash();}});
 function factory3dReady(){return factory3d.ready===true;}
 function factoryIsMobile(){return window.matchMedia('(pointer: coarse)').matches||window.matchMedia('(max-width:820px)').matches;}
 function markViewButtons(mode){
@@ -902,13 +1055,13 @@ function factoryNeedsMotion(){
 }
 function stopFactoryRender(){if(factory3d.loop){cancelAnimationFrame(factory3d.loop);factory3d.loop=0;}}
 function kickFactoryRender(){
- if(!factory3d.ready||factory3d.mode==='flat'||document.hidden||document.body.classList.contains('inspection-open'))return;
+ if(!factory3d.ready||factory3d.mode==='flat'||document.hidden||document.body.classList.contains('inspection-open')||document.body.classList.contains('dash-open'))return;
  if(factory3d.loop)return;
  factory3d.loop=requestAnimationFrame(factoryFrame);
 }
 function factoryFrame(now){
  factory3d.loop=0;
- if(!factory3d.ready||factory3d.mode==='flat'||document.hidden||document.body.classList.contains('inspection-open'))return;
+ if(!factory3d.ready||factory3d.mode==='flat'||document.hidden||document.body.classList.contains('inspection-open')||document.body.classList.contains('dash-open'))return;
  const animating=stepFactoryAnim(now);
  if(!animating)factory3d.controls.update();
  animateFactoryStatus(now);
@@ -1493,7 +1646,7 @@ function wireFactoryPad(){
  on('compass3d',()=>{stopAutoRotate();flyFactory({theta:0},600);});
  on('home3d',()=>{stopAutoRotate();setFactoryCamera(factory3d.mode==='top'?'top':'overview');});
  document.addEventListener('keydown',event=>{
-  if(!factory3d.ready||!document.body.classList.contains('view-3d')||document.body.classList.contains('inspection-open'))return;
+  if(!factory3d.ready||!document.body.classList.contains('view-3d')||document.body.classList.contains('inspection-open')||document.body.classList.contains('dash-open'))return;
   if(event.altKey||event.ctrlKey||event.metaKey||/^(INPUT|TEXTAREA|SELECT)$/.test(event.target?.tagName||'')||event.target?.isContentEditable)return;
   if(document.querySelector('dialog[open]'))return;
   const act={ArrowLeft:()=>rotateFactory(-STEP/2),ArrowRight:()=>rotateFactory(STEP/2),ArrowUp:()=>tiltFactory(-0.15),ArrowDown:()=>tiltFactory(0.15),'+':()=>zoomFactory(.8),'=':()=>zoomFactory(.8),'-':()=>zoomFactory(1.25),'0':()=>setFactoryCamera(factory3d.mode==='top'?'top':'overview')}[event.key];
@@ -1996,5 +2149,105 @@ body.layout-edit #factory3d canvas{cursor:grab}
 body.layout-edit .touch-help,body.layout-edit #inspectionEntry,body.layout-edit #pushSetupBtn,body.layout-edit #syncBadge{display:none!important}
 body.layout-edit .equip-label{cursor:grab;touch-action:none}
 @media(max-width:1024px){#layoutEditBar{top:112px;font-size:11px;padding:5px 6px;gap:3px 6px;width:max-content}#layoutEditBar b{display:none}#layoutEditTarget{flex-basis:100%;text-align:center}#layoutEditBar .layout-btns{flex-wrap:nowrap;gap:4px}#layoutEditBar button{min-height:30px;padding:3px 8px;font-size:12px}#layoutEditStatus{font-size:10px}}
+/* ===== 設備看板 ===== */
+#equipDash{position:fixed;inset:0;z-index:150;display:flex;flex-direction:column;color:#e2e8f0;background:radial-gradient(ellipse at 35% 40%,#12304b 0%,#081626 55%,#040a14 100%);overflow:hidden;animation:dashIn .28s ease-out}
+#equipDash[hidden]{display:none!important}
+#equipDash::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(rgba(56,189,248,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(56,189,248,.06) 1px,transparent 1px);background-size:44px 44px;mask-image:radial-gradient(ellipse at 40% 45%,#000 30%,transparent 80%)}
+@keyframes dashIn{from{opacity:0;transform:scale(.985)}to{opacity:1;transform:none}}
+.dash-head{position:relative;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 18px 10px;border-bottom:1px solid rgba(56,189,248,.28);background:linear-gradient(180deg,rgba(8,30,52,.95),rgba(6,18,32,.8))}
+.dash-head::after{content:"";position:absolute;left:30%;right:30%;bottom:-1px;height:2px;background:linear-gradient(90deg,transparent,#38bdf8,transparent)}
+.dash-back{justify-self:start;min-height:38px;padding:6px 14px;border-radius:10px;border:1px solid rgba(56,189,248,.45);background:rgba(8,47,73,.7);color:#e0f2fe;cursor:pointer}
+.dash-title{text-align:center;line-height:1.2}
+.dash-title small{display:block;color:#7dd3fc;font-size:11px;letter-spacing:.2em}
+.dash-title h2{margin:2px 0;font-size:22px;letter-spacing:.08em;color:#f8fafc;text-shadow:0 0 18px rgba(56,189,248,.45)}
+.dash-title span{color:#94a3b8;font-size:12px}
+#dashClock{justify-self:end;color:#a5f3fc;font-variant-numeric:tabular-nums;font-size:13px}
+.dash-body{position:relative;flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,380px);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"hero side" "trend side";gap:14px;padding:14px 18px calc(14px + env(safe-area-inset-bottom))}
+.dash-hero{grid-area:hero;position:relative;min-height:340px;display:flex;flex-direction:column}
+.dash-trend{grid-area:trend}
+.dash-side{grid-area:side;display:flex;flex-direction:column;gap:12px;min-height:0}
+.dash-card{position:relative;padding:12px 14px;border-radius:12px;border:1px solid rgba(56,189,248,.3);background:linear-gradient(160deg,rgba(13,33,56,.9),rgba(6,16,30,.92));box-shadow:inset 0 1px 0 rgba(125,211,252,.08),0 8px 24px rgba(0,0,0,.35)}
+.dash-card::before{content:"";position:absolute;left:-1px;top:12px;width:3px;height:16px;border-radius:2px;background:#38bdf8;box-shadow:0 0 8px #38bdf8}
+.dash-card h3{margin:0 0 10px;font-size:14px;color:#e0f2fe;letter-spacing:.06em}
+.dash-card h3 small{color:#64748b;font-weight:600;font-size:11px;margin-left:6px}
+.dash-chips{position:absolute;right:6px;top:6px;z-index:2;display:flex;flex-direction:column;gap:8px}
+.dash-chip{min-width:132px;padding:8px 12px;border-radius:8px;border:1px solid rgba(56,189,248,.45);background:rgba(6,20,36,.85);box-shadow:0 0 14px rgba(56,189,248,.15)}
+.dash-chip span{display:block;color:#94a3b8;font-size:11px}
+.dash-chip b{display:flex;align-items:center;gap:6px;margin-top:2px;font-size:17px;color:#67e8f9;font-variant-numeric:tabular-nums}
+.dash-chip i{width:9px;height:9px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
+.dash-chip[data-status="ok"] b{color:#34d399}.dash-chip[data-status="issue"] b{color:#fb7185}.dash-chip[data-status="maint"] b,.dash-chip[data-status="overdue"] b{color:#fbbf24}.dash-chip[data-status="due"] b{color:#38bdf8}.dash-chip[data-status="stopped"] b{color:#94a3b8}
+.dash-stage{position:relative;flex:1;min-height:260px;padding-bottom:clamp(24px,5vh,56px);display:grid;place-items:end center}
+.dash-ring{position:absolute;left:50%;bottom:0;width:min(70%,560px);aspect-ratio:4/1;transform:translateX(-50%);border-radius:50%;background:radial-gradient(ellipse,rgba(56,189,248,.35),rgba(56,189,248,.05) 55%,transparent 70%);box-shadow:0 0 0 2px rgba(56,189,248,.35),0 0 40px rgba(56,189,248,.25)}
+.dash-ring::after{content:"";position:absolute;inset:14%;border-radius:50%;border:1px dashed rgba(125,211,252,.45);animation:dashSpin 18s linear infinite}
+.dash-hero[data-status="issue"] .dash-ring{background:radial-gradient(ellipse,rgba(244,63,94,.35),rgba(244,63,94,.05) 55%,transparent 70%);box-shadow:0 0 0 2px rgba(244,63,94,.45),0 0 40px rgba(244,63,94,.3)}
+.dash-hero[data-status="maint"] .dash-ring,.dash-hero[data-status="overdue"] .dash-ring{background:radial-gradient(ellipse,rgba(245,158,11,.32),rgba(245,158,11,.05) 55%,transparent 70%);box-shadow:0 0 0 2px rgba(245,158,11,.4),0 0 40px rgba(245,158,11,.25)}
+@keyframes dashSpin{to{transform:rotate(360deg)}}
+.dash-art{position:relative;width:min(70%,560px);height:clamp(200px,44vh,400px);display:grid;place-items:center;animation:dashFloat 5s ease-in-out infinite;filter:drop-shadow(0 26px 30px rgba(0,0,0,.6)) drop-shadow(0 0 22px rgba(56,189,248,.18))}
+.dash-art img{max-width:100%;max-height:clamp(200px,44vh,400px);object-fit:contain;user-select:none}
+.dash-atlas{width:min(100%,clamp(200px,44vh,380px));aspect-ratio:1;background:url('assets/equipment-atlas-v6.png') no-repeat;background-size:600% 400%}
+.dash-noart{width:min(100%,300px);aspect-ratio:4/3;display:grid;place-items:center;border:1px dashed rgba(125,211,252,.5);border-radius:16px;color:#7dd3fc;background:rgba(8,30,52,.5)}
+@keyframes dashFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+@media(prefers-reduced-motion:reduce){.dash-art,.dash-ring::after,#equipDash{animation:none}}
+.dash-actions{position:relative;z-index:2;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding-top:6px}
+.dash-actions button{min-height:44px;padding:8px 18px;border-radius:12px;border:1px solid rgba(56,189,248,.45);background:rgba(8,30,52,.9);color:#e0f2fe;font-size:14px;cursor:pointer}
+.dash-actions .dash-primary{background:linear-gradient(180deg,#0e7490,#0b4f66);border-color:#22d3ee;color:#fff;box-shadow:0 0 16px rgba(34,211,238,.35)}
+.dash-donut{display:flex;align-items:center;gap:14px}
+.dash-donut svg{width:132px;height:132px;flex:none}
+.dash-donut-num{fill:#f8fafc;font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
+.dash-donut-cap{fill:#94a3b8;font-size:11px}
+.dash-donut ul,.dash-tasks,.dash-sum{list-style:none;margin:0;padding:0}
+.dash-donut li{display:grid;grid-template-columns:18px 1fr auto 44px;align-items:center;gap:6px;padding:5px 0;font-size:13px;border-bottom:1px solid rgba(51,65,85,.5)}
+.dash-donut li i{width:16px;height:16px;border-radius:4px;display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:900;color:#04101c}
+.dash-donut li b{color:#f8fafc;font-variant-numeric:tabular-nums}
+.dash-donut li em{color:#94a3b8;font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+.dash-info{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 8px}
+.dash-info span{display:block;color:#94a3b8;font-size:11px}
+.dash-info b{display:block;margin-top:3px;color:#67e8f9;font-size:15px;line-height:1.25;overflow-wrap:anywhere}
+.dash-cycle{margin-bottom:10px}
+.dash-cycle-top{display:flex;justify-content:space-between;font-size:13px}
+.dash-cycle-top b{color:#34d399}
+.dash-cycle[data-state="soon"] .dash-cycle-top b{color:#fbbf24}.dash-cycle[data-state="late"] .dash-cycle-top b{color:#fb7185}
+.dash-bar{height:6px;margin:6px 0 4px;border-radius:999px;background:#13293f;overflow:hidden}
+.dash-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#0ea5e9,#34d399)}
+.dash-cycle[data-state="soon"] .dash-bar i{background:linear-gradient(90deg,#0ea5e9,#fbbf24)}.dash-cycle[data-state="late"] .dash-bar i{background:linear-gradient(90deg,#f59e0b,#f43f5e)}
+.dash-cycle small{color:#64748b;font-size:11px}
+.dash-tasks li{display:grid;grid-template-columns:1fr auto;gap:0 8px;padding:6px 0;border-top:1px solid rgba(51,65,85,.5);font-size:13px}
+.dash-tasks li em{grid-row:2;color:#64748b;font-style:normal;font-size:11px}
+.dash-tasks li b{grid-column:2;grid-row:1;color:#e2e8f0;font-variant-numeric:tabular-nums}
+.dash-tasks li small{grid-column:2;grid-row:2;text-align:right;color:#34d399;font-size:11px}
+.dash-tasks li[data-state="late"] small{color:#fb7185}.dash-tasks li[data-state="today"] small{color:#38bdf8}
+.dash-total{display:flex;justify-content:space-between;align-items:baseline;padding-bottom:8px;border-bottom:1px solid rgba(51,65,85,.6)}
+.dash-total span{color:#94a3b8;font-size:13px}
+.dash-total b{font-size:30px;color:#34d399;font-variant-numeric:tabular-nums;text-shadow:0 0 14px rgba(52,211,153,.35)}
+.dash-sum li{display:grid;grid-template-columns:24px 1fr auto;align-items:center;gap:8px;padding:7px 0;font-size:13px;border-bottom:1px solid rgba(51,65,85,.4)}
+.dash-sum li i{width:22px;height:22px;display:grid;place-items:center;border-radius:50%;border:1px solid rgba(56,189,248,.45);color:#7dd3fc;font-style:normal;font-size:11px}
+.dash-sum li b{color:#e2e8f0;font-variant-numeric:tabular-nums;text-align:right}
+.dash-sum li[data-state="late"] i{border-color:#f43f5e;color:#fb7185}.dash-sum li[data-state="late"] b{color:#fb7185}
+.dash-legend{display:flex;gap:16px;font-size:12px;color:#cbd5e1;margin:-2px 0 6px}
+.dash-legend i,.dash-tip i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.dash-chart{position:relative}
+.dash-chart svg{display:block;width:100%;height:190px}
+.dash-grid{stroke:#1e3a52;stroke-width:1;vector-effect:non-scaling-stroke}
+.dash-axis{fill:#64748b;font-size:11px}
+.dash-direct{fill:#cbd5e1;font-size:11px;font-weight:700}
+.dash-empty{fill:#64748b;font-size:13px}
+.dash-cross{stroke:#7dd3fc;stroke-opacity:.5;stroke-dasharray:3 3;vector-effect:non-scaling-stroke}
+.dash-hit{fill:transparent;cursor:crosshair}
+.dash-tip{position:absolute;top:6px;z-index:3;display:flex;flex-direction:column;gap:3px;padding:7px 10px;border-radius:8px;border:1px solid rgba(56,189,248,.5);background:rgba(4,14,26,.96);font-size:12px;color:#e2e8f0;pointer-events:none;white-space:nowrap}
+.dash-tip[hidden]{display:none}
+.dash-body .muted{color:#64748b}
+body.dash-open #orbit3dPad,body.dash-open #inspectionEntry,body.dash-open #pushSetupBtn,body.dash-open .touch-help{display:none!important}
+@media(max-width:900px){
+ .dash-body{display:flex;flex-direction:column;padding:10px 10px calc(14px + env(safe-area-inset-bottom))}
+ .dash-body>*{flex:none}.dash-hero{order:1}.dash-side{order:2}.dash-trend{order:3}
+ .dash-head{grid-template-columns:auto 1fr;padding:calc(8px + env(safe-area-inset-top)) 10px 8px}
+ #dashClock{display:none}
+ .dash-title{text-align:right}.dash-title h2{font-size:18px}
+ .dash-hero{min-height:0}
+ .dash-stage{min-height:230px}
+ .dash-chips{position:relative;right:auto;top:auto;flex-direction:row;overflow-x:auto;gap:6px}
+ .dash-chip{min-width:0;flex:1;padding:6px 8px}.dash-chip b{font-size:14px}
+ .dash-info{grid-template-columns:repeat(2,1fr)}
+}
 </style>
 </body></html>
