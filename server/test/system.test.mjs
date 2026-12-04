@@ -138,6 +138,28 @@ test('gateway forwards device tokens only to scoped endpoints; rejects layout an
  const repair={id:randomUUID(),date:today,issue:'手機維修',parts:'',notes:'',vendor:'',recorder:'主管',cost:0,createdAt:new Date().toISOString()};
  assert.equal((await call('/api/editor-repairs/VERT-01',repair,device,'POST',root)).status,403);
  assert.equal((await call('/api/editor-repairs/VERT-01',repair,edit,'POST',root)).status,200);
+ const parts={items:[{id:'p1',name:'皮帶',partNo:'BLT-52',stock:5}],expectedRevision:0};
+ assert.equal((await call('/api/editor-parts/VERT-01',parts,device,'PUT',root)).status,403);
+ assert.equal((await call('/api/parts/VERT-01',parts,device,'PUT',root)).status,401);
+ assert.equal((await call('/api/editor-parts/VERT-01',parts,edit,'PUT',root)).status,200);
+ const readParts=await call('/api/device-parts',undefined,device,'GET',root);
+ assert.equal(readParts.status,200);assert.equal(readParts.body.parts['VERT-01'].items[0].name,'皮帶');
  await query('UPDATE push_members SET can_edit=false WHERE id=$1',[enrolledEditor.memberId]);
  assert.equal((await call('/api/editor-repairs/VERT-01',repair,edit,'POST',root)).status,403);
+});
+
+test('parts list validates, versions and rejects stale writes',async()=>{
+ const put=(body,id='VERT-01')=>call('/api/parts/'+id,body,key,'PUT');
+ const before=(await call('/api/parts',undefined,key,'GET')).body.parts['VERT-01'];
+ const rev=before?.revision||0;
+ assert.equal((await put({items:[{id:'x',name:''}],expectedRevision:rev})).status,400);
+ assert.equal((await put({items:[{id:'x',name:'軸承',stock:-1}],expectedRevision:rev})).status,400);
+ assert.equal((await put({items:[{id:'x',name:'軸承'},{id:'x',name:'重複'}],expectedRevision:rev})).status,400);
+ assert.equal((await put({items:[],expectedRevision:rev},'NO-SUCH')).status,404);
+ const ok=await put({items:[{id:'b1',name:' 軸承 ',partNo:'6205',spec:'25x52x15',qty:2,unit:'顆',stock:8,supplier:'某供應商',location:'倉庫 A-2',notes:''}],expectedRevision:rev});
+ assert.equal(ok.status,200);assert.equal(ok.body.revision,rev+1);assert.equal(ok.body.items[0].name,'軸承');
+ const stale=await put({items:[],expectedRevision:rev});
+ assert.equal(stale.status,409);assert.equal(stale.body.revision,rev+1);
+ const all=(await call('/api/parts',undefined,key,'GET')).body;
+ assert.equal(all.partsVersion,1);assert.equal(all.parts['VERT-01'].items[0].location,'倉庫 A-2');
 });
