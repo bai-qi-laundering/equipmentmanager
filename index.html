@@ -173,7 +173,7 @@ body.panel-open .equipment-tools{display:none}
 </style>
 </head>
 <body class="view-3d">
-<div id="modelVersion" style="position:fixed;z-index:37;left:8px;bottom:2px;color:#a9c9df;font-size:10px;pointer-events:none">設備地圖 V19 · 3D 預設 · 查檢清單 V6 · 同步 R4</div><div id="app"><div id="factory3d" aria-label="工廠 3D 視圖"></div><div id="factory3dLabels"></div><p id="factory3dLoading" role="status">正在建立廠區 3D 視圖…</p><div id="canvas"><div id="flatViewport" aria-label="工廠設備地圖"><div id="flatMap"><img id="flatImage" src="factory-map-clean-v13.svg" alt="已確認的工廠設備配置" width="1024" height="1536" draggable="false" decoding="async" fetchpriority="high"><div id="oldFinishingFloor" aria-hidden="true"></div><div id="shiftedSMF" class="shiftedFinishing" aria-hidden="true"></div><div id="shiftedICC" class="shiftedFinishing" aria-hidden="true"></div><img id="drycleanFront" src="assets/dryclean-front.svg" alt="" width="94" height="119" draggable="false"><div id="hotspots"></div></div></div></div>
+<div id="modelVersion" style="position:fixed;z-index:37;left:8px;bottom:2px;color:#a9c9df;font-size:10px;pointer-events:none">設備地圖 V20 · 3D 預設 · 查檢清單 V6 · 同步 R4</div><div id="app"><div id="factory3d" aria-label="工廠 3D 視圖"></div><div id="factory3dLabels"></div><p id="factory3dLoading" role="status">正在建立廠區 3D 視圖…</p><div id="canvas"><div id="flatViewport" aria-label="工廠設備地圖"><div id="flatMap"><img id="flatImage" src="factory-map-clean-v13.svg" alt="已確認的工廠設備配置" width="1024" height="1536" draggable="false" decoding="async" fetchpriority="high"><div id="oldFinishingFloor" aria-hidden="true"></div><div id="shiftedSMF" class="shiftedFinishing" aria-hidden="true"></div><div id="shiftedICC" class="shiftedFinishing" aria-hidden="true"></div><img id="drycleanFront" src="assets/dryclean-front.svg" alt="" width="94" height="119" draggable="false"><div id="hotspots"></div></div></div></div>
 <div class="top">
   <div class="logo"><span class="logo-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 20h18M4 20V9l5-3v14M13 20V5l7-3v18"/></svg></span><span class="logo-text"><b>百麒洗滌廠</b><small>3D 設備監控</small></span></div>
   <select id="filter"><option>全部設備</option><option>洗衣設備</option><option>折疊設備</option><option>烘乾設備</option><option>燙床設備</option><option>整燙設備</option><option>周邊設備</option></select>
@@ -184,7 +184,18 @@ body.panel-open .equipment-tools{display:none}
 <div class="side"><button>▧<br>地圖</button><button>⚙<br>設備</button><button>✓<br>清潔</button><button>◷<br>保養</button><button>⚒<br>維修</button></div>
 <div class="palette"><h3>設備分類 · 點選分類查看機台</h3><div class="items" id="items"></div></div>
 <div class="map-tools" aria-label="地圖操作"><span class="map-title">地圖</span><button id="mapZoomOut" aria-label="縮小地圖">－</button><button id="mapZoomIn" aria-label="放大地圖">＋</button><button id="mapHome">全圖</button></div>
-<button id="orbitPanBtn" type="button">單指平移</button>
+<div id="orbit3dPad" role="toolbar" aria-label="3D 視角操作">
+<button id="compass3d" type="button" title="轉回正北方向" aria-label="轉回正北方向"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" stroke-opacity=".35"/><g id="compassNeedle"><path d="M20 6 24.5 20h-9Z" fill="#fb7185"/><path d="M20 34 15.5 20h9Z" fill="#cbd5e1"/><text x="20" y="5.2" text-anchor="middle" font-size="6" font-weight="800" fill="#fda4af">北</text></g><circle cx="20" cy="20" r="2.4" fill="#0b1b2b" stroke="#e2e8f0" stroke-width=".8"/></svg></button>
+<button id="rotL3d" type="button" title="向左轉 45°（←）" aria-label="向左轉 45 度"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 3v4.5h4.5"/></svg></button>
+<button id="rotR3d" type="button" title="向右轉 45°（→）" aria-label="向右轉 45 度"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 3v4.5h-4.5"/></svg></button>
+<button id="tiltUp3d" type="button" title="往上看俯視（↑）" aria-label="鏡頭抬高俯視"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"/><path d="m7 9 5-5 5 5"/><path d="M5 20h14"/></svg></button>
+<button id="tiltDown3d" type="button" title="壓低視角（↓）" aria-label="鏡頭壓低"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg></button>
+<button id="zoomIn3d" type="button" title="放大（+）" aria-label="放大"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M11 8v6M8 11h6M16 16l4.5 4.5"/></svg></button>
+<button id="zoomOut3d" type="button" title="縮小（-）" aria-label="縮小"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M8 11h6M16 16l4.5 4.5"/></svg></button>
+<button id="autoRotate3d" type="button" title="自動環繞旋轉" aria-label="自動環繞旋轉"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="9" ry="4"/><path d="m17 6.5 2.5 1.6-1.1 2.7"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg></button>
+<button id="orbitPanBtn" type="button" title="切換為單指平移" aria-label="切換為單指平移" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18"/><path d="m9 6 3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg></button>
+<button id="home3d" type="button" title="回到全景（0 或雙擊空白處）" aria-label="回到全景"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><rect x="8.5" y="8.5" width="7" height="7" rx="1"/></svg></button>
+</div>
 
 <div class="touch-help">單指旋轉 · 雙指捏合縮放 · 點設備開啟資料</div><div class="panel" id="panel"><button class="close" id="close">×</button><h2 id="pn">設備</h2><div id="eqStatusChip" class="status-chip" data-status="ok"><i></i><span>正常</span></div><div id="panelStats" class="panel-stats"><div><span>上次清潔</span><b id="eqLastClean">—</b></div><div><span>下次查檢</span><b id="eqNextCheck">—</b></div></div><div id="equipmentVendor">廠商：未填寫</div><div class="muted" id="pt">設備</div><div class="card"><p id="equipmentAccessState" role="status"></p></div><div class="card"><label>設備名稱</label><input id="eqName" style="width:100%"><label>廠商</label><input id="eqVendor" placeholder="設備廠商名稱" maxlength="200" style="width:100%"><div id="nasReadDetails" class="muted" style="margin:10px 0;font-size:12px;white-space:pre-line;overflow-wrap:anywhere">同步 R3｜尚未讀取 NAS</div><button id="reloadNasBtn" type="button" style="width:100%;margin-bottom:10px">重新讀取 NAS</button><label>狀態</label><select id="eqStatus" style="width:100%"><option>正常</option><option>待保養</option><option>維修中</option><option>停用</option></select><label>設備啟用日期</label><input id="eqCommissionedDate" type="date" style="width:100%"><div id="eqServiceAge" class="muted" style="margin:8px 0"></div><label>上次清潔</label><input id="eqCleaningDate" type="date" style="width:100%"><label>清潔週期（天）</label><input id="eqCleaningCycle" type="number" min="0" style="width:100%"><div id="eqNextCleaning" class="muted" style="margin:8px 0"></div><label>上次保養</label><input id="eqMaintenanceDate" type="date" style="width:100%"><label>保養週期（天）</label><input id="eqMaintenanceCycle" type="number" min="0" style="width:100%"><label>備註</label><textarea id="eqNotes" rows="4" style="width:100%;resize:vertical"></textarea><button id="saveEqBtn" style="width:100%;margin-top:14px">💾 儲存設備資料</button></div><div class="card" style="color:#91abc2;font-size:12px"><div class="row"><span>設備編號</span><b id="eqId">—</b></div><div class="row"><span>模型</span><b id="eqKind">—</b></div></div><div class="card" id="repairsCard"><h3>維修紀錄</h3><button id="addRepairBtn" type="button" style="width:100%">＋ 新增維修紀錄</button><form id="repairForm" hidden>
 <label>維修日期 *</label><input id="repairDate" type="date" required>
@@ -253,7 +264,7 @@ const regions=[["DESK-01", 56, 65, 60, 100], ["PACK-01", 132, 39, 65, 105], ["DE
 const viewport=document.getElementById('flatViewport'),flatMap=document.getElementById('flatMap');
 const view={scale:1,x:0,y:0};let fitScale=1;
 function setEquipmentScale(){}function syncEquipmentTools(){}function syncQuickRotate(){}function syncEquipmentSprite(){requestSceneRender();}
-function select(root){selected=root||null;groups.forEach(r=>{r.userData.hotspot.classList.toggle('selected',r===selected);r.userData.label3d?.classList.toggle('selected',r===selected);});if(root)openPanel(root);else closePanel();}
+function select(root){selected=root||null;groups.forEach(r=>{r.userData.hotspot.classList.toggle('selected',r===selected);r.userData.label3d?.classList.toggle('selected',r===selected);});if(root)openPanel(root);else closePanel();if(typeof kickFactoryRender==='function')kickFactoryRender();}
 function requestSceneRender(){applyFilters();groups.forEach(root=>{const el=root.userData.hotspot;el.setAttribute('aria-label',root.userData.name);const changed=root.userData.name!==root.userData.originalName;el.classList.toggle('renamed',changed);el.querySelector('.live-name').textContent=root.userData.name;});syncFactory3DScene();}
 function applyFilters(){const q=document.getElementById('search').value.trim().toLowerCase(),type=document.getElementById('filter').value;groups.forEach(r=>{r.visible=(!q||r.userData.name.toLowerCase().includes(q))&&(type==='全部設備'||r.userData.type===type);r.userData.hotspot.classList.toggle('dimmed',!r.visible);r.userData.hotspot.disabled=!r.visible;});}
 function applyView(){flatMap.style.transform=`translate(${view.x}px,${view.y}px) scale(${view.scale})`;flatMap.style.setProperty('--map-scale',view.scale);}
@@ -284,7 +295,7 @@ function setSyncBadge(text,ok=false){
  el.style.borderColor=ok?'#1bd58d':'#245b88';
  el.style.color=ok?'#8ff1c6':'#a9c9df';
  const version=document.getElementById('modelVersion');
- if(version)version.textContent='設備地圖 V19 · 3D 預設 · 查檢清單 V6 · 同步 R4｜'+text;
+ if(version)version.textContent='設備地圖 V20 · 3D 預設 · 查檢清單 V6 · 同步 R4｜'+text;
 }
 function shortMapName(name){return String(name).replace(/^直式洗衣機\s*#/,"洗衣機 #").replace(/（L 型 (後段|末段)）/,"（L 型）");}
 function applyEquipmentName(root,name){
@@ -866,53 +877,157 @@ function setGestureHint(mode){
   if(hint)hint.textContent='拖曳移動地圖 · 滾輪縮放 · 點設備查看資料';
   if(help)help.textContent='單指拖曳 · 雙指縮放 · 點設備查看資料';
  }else if(factory3d.pan){
-  if(hint)hint.textContent='單指平移 · 雙指捏合縮放 · 點設備查看資料';
-  if(help)help.textContent='單指平移 · 雙指捏合縮放 · 點設備開啟資料';
+  if(hint)hint.textContent='拖曳平移 · 滾輪縮放 · 右側按鈕可旋轉 · 點設備查看資料';
+  if(help)help.textContent='單指平移 · 雙指捏合縮放 · 右下按鈕旋轉';
  }else{
-  if(hint)hint.textContent='單指旋轉 · 可切換平移 · 雙指縮放 · 點設備查看資料';
-  if(help)help.textContent='單指旋轉 · 雙指捏合縮放 · 點設備開啟資料';
+  if(hint)hint.textContent='拖曳旋轉 · 右鍵平移 · 滾輪縮放 · 方向鍵也可旋轉 · 點設備飛過去';
+  if(help)help.textContent='單指旋轉 · 雙指縮放／平移 · 點設備飛過去';
  }
+}
+// ---------- render loop (on demand; keeps running only while something moves) ----------
+const FACTORY_PULSE_KEYS=new Set(['issue','overdue','maint']);
+function factoryNeedsMotion(){
+ if(factory3d.anim||factory3d.controls?.autoRotate)return true;
+ if(factory3d.mobile)return false;
+ return !!selected||factory3d.pulsing>0;
 }
 function stopFactoryRender(){if(factory3d.loop){cancelAnimationFrame(factory3d.loop);factory3d.loop=0;}}
 function kickFactoryRender(){
  if(!factory3d.ready||factory3d.mode==='flat'||document.hidden||document.body.classList.contains('inspection-open'))return;
  if(factory3d.loop)return;
- factory3d.loop=requestAnimationFrame(()=>{
-  factory3d.loop=0;
-  if(!factory3d.ready||factory3d.mode==='flat'||document.hidden||document.body.classList.contains('inspection-open'))return;
-  if(factory3d.controls?.enableDamping)factory3d.controls.update();
-  factory3d.renderer.render(factory3d.scene,factory3d.camera);
-  projectFactoryLabels();
- });
+ factory3d.loop=requestAnimationFrame(factoryFrame);
+}
+function factoryFrame(now){
+ factory3d.loop=0;
+ if(!factory3d.ready||factory3d.mode==='flat'||document.hidden||document.body.classList.contains('inspection-open'))return;
+ const animating=stepFactoryAnim(now);
+ if(!animating)factory3d.controls.update();
+ animateFactoryStatus(now);
+ factory3d.renderer.render(factory3d.scene,factory3d.camera);
+ projectFactoryLabels();
+ updateFactoryCompass();
+ if(factoryNeedsMotion())kickFactoryRender();
+}
+// ---------- smooth camera moves ----------
+const easeInOut=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+function factoryOrbitState(){
+ const c=factory3d.controls,off=factory3d.camera.position.clone().sub(c.target);
+ const s=new globalThis.THREE.Spherical().setFromVector3(off);
+ return {target:c.target.clone(),radius:s.radius,phi:s.phi,theta:s.theta};
+}
+function flyFactory(to,ms=650){
+ if(!factory3d.ready)return;
+ const c=factory3d.controls,from=factoryOrbitState();
+ const goal={
+  target:to.target?to.target.clone():from.target.clone(),
+  radius:Math.min(c.maxDistance,Math.max(c.minDistance,to.radius??from.radius)),
+  phi:Math.min(c.maxPolarAngle,Math.max(c.minPolarAngle,to.phi??from.phi)),
+  theta:to.theta??from.theta
+ };
+ let d=goal.theta-from.theta;
+ if(!to.spin){d=((d+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;}
+ goal.theta=from.theta+d;
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)ms=0;
+ factory3d.anim={from,goal,start:performance.now(),ms:Math.max(1,ms)};
+ kickFactoryRender();
+}
+function stepFactoryAnim(now){
+ const a=factory3d.anim;
+ if(!a)return false;
+ const t=Math.min(1,(now-a.start)/a.ms),k=easeInOut(t),f=a.from,g=a.goal;
+ const T=globalThis.THREE,c=factory3d.controls,cam=factory3d.camera;
+ c.target.lerpVectors(f.target,g.target,k);
+ const s=new T.Spherical(f.radius+(g.radius-f.radius)*k,f.phi+(g.phi-f.phi)*k,f.theta+(g.theta-f.theta)*k);
+ cam.position.setFromSpherical(s).add(c.target);
+ cam.lookAt(c.target);
+ if(t>=1){factory3d.anim=null;c.update();}
+ return true;
+}
+function factoryGoalState(){const a=factory3d.anim;return a?{...a.goal,target:a.goal.target.clone()}:factoryOrbitState();}
+function rotateFactory(step){const s=factoryGoalState();stopAutoRotate();flyFactory({...s,theta:s.theta+step,spin:true},480);}
+function tiltFactory(step){const s=factoryGoalState();flyFactory({...s,phi:s.phi+step},380);}
+function zoomFactory(mult){const s=factoryGoalState();flyFactory({...s,radius:s.radius*mult},380);}
+function stopAutoRotate(){
+ if(!factory3d.controls)return;
+ factory3d.controls.autoRotate=false;
+ document.getElementById('autoRotate3d')?.classList.remove('active');
+}
+function toggleAutoRotate(){
+ if(!factory3d.controls)return;
+ factory3d.controls.autoRotate=!factory3d.controls.autoRotate;
+ document.getElementById('autoRotate3d')?.classList.toggle('active',factory3d.controls.autoRotate);
+ kickFactoryRender();
+}
+function updateFactoryCompass(){
+ const needle=document.getElementById('compassNeedle');
+ if(!needle)return;
+ const off=factory3d.camera.position.clone().sub(factory3d.controls.target);
+ const deg=Math.atan2(off.x,off.z)*180/Math.PI;
+ const val=`rotate(${(-deg).toFixed(1)} 20 20)`;
+ if(needle.getAttribute('transform')!==val)needle.setAttribute('transform',val);
+}
+// ---------- sizing: keep the factory centred in the space between the top bar and the bottom palette ----------
+function factoryInsets(){
+ const h=window.innerHeight;
+ const top=document.querySelector('.top')?.getBoundingClientRect(),pal=document.querySelector('.palette')?.getBoundingClientRect();
+ const t=top&&top.height?Math.max(0,top.bottom):0;
+ let b=pal&&pal.height&&pal.top<h?Math.max(0,h-pal.top):0;
+ const pad=document.getElementById('orbit3dPad'),pr=pad?.getBoundingClientRect();
+ if(pr&&pr.height&&pr.width>window.innerWidth*.6&&pr.top<h)b=Math.max(b,h-pr.top);
+ return {top:Math.min(t,h*.3),bottom:Math.min(b,h*.35)};
 }
 function onFactoryResize(){
  if(!factory3d.ready)return;
  const host=factory3d.host,w=host.clientWidth||window.innerWidth,h=host.clientHeight||window.innerHeight;
  if(!w||!h)return;
- factory3d.camera.aspect=w/h;
- factory3d.camera.updateProjectionMatrix();
- const cap=factory3d.mobile?1.15:1.6;
+ const pal=document.querySelector('.palette')?.getBoundingClientRect();
+ document.body.style.setProperty('--pad3d-bottom',Math.round(pal&&pal.height&&pal.top<window.innerHeight?window.innerHeight-pal.top+10:24)+'px');
+ const ins=factoryInsets();
+ factory3d.insets=ins;
+
+ const cam=factory3d.camera;
+ cam.aspect=w/h;
+ const panel=document.body.classList.contains('panel-open')&&w>700?document.getElementById('panel')?.getBoundingClientRect():null;
+ const side=panel&&panel.width&&panel.left>w*.3?Math.min(w*.4,w-panel.left):0;
+ cam.setViewOffset(w,h,Math.round(side/2),Math.round((ins.bottom-ins.top)/2),w,h);
+ cam.updateProjectionMatrix();
+ const cap=factory3d.mobile?1.6:2;
  factory3d.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,cap));
  factory3d.renderer.setSize(w,h,false);
  kickFactoryRender();
 }
+// ---------- labels: project to screen and hide the ones that would overlap ----------
+const LABEL_PRIORITY={issue:5,maint:4,overdue:4,due:3,stopped:1,ok:2};
 function projectFactoryLabels(){
  if(!factory3d.ready||factory3d.mode==='flat')return;
  const cam=factory3d.camera,v=factory3d.proj,w=factory3d.host.clientWidth,h=factory3d.host.clientHeight;
  if(!w||!h)return;
+ const items=[];
  for(const root of groups.values()){
   const el=root.userData.label3d,mesh=root.userData.mesh3d;
   if(!el||!mesh)continue;
-  if(!root.visible||!mesh.visible){el.hidden=true;continue;}
+  if(!root.visible||!mesh.visible){el.classList.add('culled');continue;}
   v.set(mesh.position.x,mesh.position.y+(root.userData.labelHeight||2),mesh.position.z).project(cam);
-  if(v.z<-1||v.z>1||v.x<-1.15||v.x>1.15||v.y<-1.15||v.y>1.15){el.hidden=true;continue;}
-  el.hidden=false;
-  el.style.transform=`translate3d(${(v.x*.5+.5)*w}px,${(-v.y*.5+.5)*h}px,0) translate(-50%,-120%)`;
+  if(v.z<-1||v.z>1||v.x<-1.1||v.x>1.1||v.y<-1.1||v.y>1.1){el.classList.add('culled');continue;}
+  if(!el._w){el._w=el.offsetWidth||90;el._h=el.offsetHeight||20;}
+  const key=el.dataset.status||'ok';
+  const pr=(root===selected?100:0)+(el.classList.contains('hover')?50:0)+(LABEL_PRIORITY[key]||2);
+  items.push({el,x:(v.x*.5+.5)*w,y:(-v.y*.5+.5)*h,z:v.z,pr});
+ }
+ items.sort((a,b)=>b.pr-a.pr||a.z-b.z);
+ const placed=[],ins=factory3d.insets||{top:0,bottom:0};
+ for(const it of items){
+  const {el}=it,hw=el._w/2+3,top=it.y-el._h*1.2-3,bot=it.y-el._h*.2+3;
+  const blocked=top<ins.top-6||bot>h-ins.bottom+el._h||placed.some(r=>it.x-hw<r.r&&it.x+hw>r.l&&top<r.b&&bot>r.t);
+  if(blocked&&it.pr<100){el.classList.add('culled');continue;}
+  placed.push({l:it.x-hw,r:it.x+hw,t:top,b:bot});
+  el.classList.remove('culled');
+  el.style.transform=`translate3d(${it.x.toFixed(1)}px,${it.y.toFixed(1)}px,0) translate(-50%,-120%)`;
  }
 }
 function syncFactory3DStatus(kick=true){
  if(!factory3d.ready)return false;
- let changed=false;
+ let changed=false,pulsing=0;
  for(const root of groups.values()){
   const visual=safeVisual(root);
   const el=root.userData.label3d;
@@ -920,20 +1035,46 @@ function syncFactory3DStatus(kick=true){
    if(el.dataset.status!==visual.key){el.dataset.status=visual.key;changed=true;}
    const name=el.querySelector('.equip-name'),mark=el.querySelector('.equip-mark');
    const nextName=shortMapName(root.userData.name);
-   if(name&&name.textContent!==nextName)name.textContent=nextName;
-   if(mark){mark.hidden=!visual.mark;if(visual.mark&&mark.textContent!==visual.mark)mark.textContent=visual.mark;}
+   if(name&&name.textContent!==nextName){name.textContent=nextName;el._w=0;}
+   if(mark){const hide=!visual.mark;if(mark.hidden!==hide){mark.hidden=hide;el._w=0;}if(visual.mark&&mark.textContent!==visual.mark){mark.textContent=visual.mark;el._w=0;}}
    el.classList.toggle('dimmed',root.visible===false);
   }
+  if(FACTORY_PULSE_KEYS.has(visual.key)&&root.visible!==false)pulsing++;
   if(root.userData.statusKey!==visual.key){
    root.userData.statusKey=visual.key;
-   root.userData.statusMat?.color.setHex(visual.color);
-   root.userData.lightMat?.color.setHex(visual.color);
+   for(const m of root.userData.statusMats||[])m.color.setHex(visual.color);
    changed=true;
   }
  }
+ factory3d.pulsing=pulsing;
  if(selected)paintPanelStatus(selected);
  if(kick&&changed)kickFactoryRender();
  return changed;
+}
+function animateFactoryStatus(now){
+ const t=now/1000;
+ for(const root of groups.values()){
+  const ring=root.userData.ring3d;
+  if(!ring)continue;
+  const base=ring.userData.base;
+  if(!factory3d.mobile&&FACTORY_PULSE_KEYS.has(root.userData.statusKey)){
+   const p=(t*0.9+(root.userData.phase||0))%1;
+   ring.scale.set(base.x*(1+p*.45),base.y*(1+p*.45),1);
+   ring.material.opacity=.85*(1-p);
+  }else if(ring.scale.x!==base.x||ring.material.opacity!==.7){ring.scale.set(base.x,base.y,1);ring.material.opacity=.7;}
+ }
+ const sel=factory3d.selection;
+ if(sel){
+  const g=selected?.userData?.mesh3d;
+  if(g&&g.visible){
+   sel.visible=true;
+   sel.position.set(g.position.x,g.position.y+.06,g.position.z);
+   const fp=selected.userData.footprint3d||{length:2,width:2};
+   const r=Math.max(fp.length,fp.width)*.78+.35;
+   sel.scale.set(r,r,1);
+   if(!factory3d.mobile)sel.rotation.z=t*.8;
+  }else sel.visible=false;
+ }
 }
 function syncFactory3DScene(){
  if(!factory3d.ready)return;
@@ -949,48 +1090,47 @@ function syncFactory3DScene(){
  const colored=syncFactory3DStatus(false);
  if(moved||colored)kickFactoryRender();
 }
-function setFactoryCamera(mode){
+function factoryFitRadius(phi){
+ const host=factory3d.host,cam=factory3d.camera,floor=factory3d.floor||{w:factory3d.span,d:factory3d.span};
+ const w=host.clientWidth||window.innerWidth,h=host.clientHeight||window.innerHeight,ins=factory3d.insets||{top:0,bottom:0};
+ const usableH=Math.max(120,h-ins.top-ins.bottom);
+ const vFov=cam.fov*Math.PI/180,effV=2*Math.atan(Math.tan(vFov/2)*usableH/h),hFov=2*Math.atan(Math.tan(vFov/2)*w/h);
+ // the floor seen at an angle is foreshortened vertically
+ const depth=floor.d*Math.max(.35,Math.cos(phi))+2;
+ const r=Math.max((floor.w/2+1)/Math.tan(hFov/2),(depth/2)/Math.tan(effV/2));
+ return r*(factory3d.mobile?1.02:1.08);
+}
+function setFactoryCamera(mode,ms=700){
  if(!factory3d.ready)return;
- const host=factory3d.host,camera=factory3d.camera,controls=factory3d.controls,c=factory3d.center;
- const w=host.clientWidth||window.innerWidth,h=host.clientHeight||window.innerHeight;
- camera.aspect=w/Math.max(h,1);
- camera.updateProjectionMatrix();
- const floor=factory3d.floor||{w:factory3d.span,d:factory3d.span};
- const vFov=camera.fov*Math.PI/180,hFov=2*Math.atan(Math.tan(vFov/2)*camera.aspect);
- const dist=Math.max((floor.w/2)/Math.tan(hFov/2),(floor.d/2)/Math.tan(vFov/2))*(factory3d.mobile?1.55:1.22);
- if(mode==='top'){
-  camera.position.set(c.x,dist,c.z+0.35);
-  controls.target.set(c.x,0,c.z);
- }else{
-  camera.position.set(c.x,dist*0.78,c.z+dist*0.92);
-  controls.target.set(c.x,0,c.z);
- }
- controls.update();
- kickFactoryRender();
+ const c=factory3d.center,T=globalThis.THREE;
+ onFactoryResize();
+ const phi=mode==='top'?0.001:0.88;
+ const theta=mode==='top'?0:(factory3d.homeTheta||0);
+ flyFactory({target:new T.Vector3(c.x,0,c.z),radius:factoryFitRadius(phi),phi,theta},ms);
 }
 function focusFactoryMachine(root){
  if(!factory3d.ready||!root?.userData.mesh3d||!document.body.classList.contains('view-3d'))return;
- const p=root.userData.mesh3d.position;
- factory3d.controls.target.set(p.x,p.y+0.4,p.z);
- factory3d.camera.position.set(p.x+6.5,p.y+7.5,p.z+8.5);
- factory3d.controls.update();
- kickFactoryRender();
+ const p=root.userData.mesh3d.position,T=globalThis.THREE,fp=root.userData.footprint3d||{length:2,width:2};
+ const s=factoryOrbitState();
+ const radius=Math.min(40,Math.max(24,Math.max(fp.length,fp.width)*8));
+ flyFactory({target:new T.Vector3(p.x,p.y+.5,p.z),radius,phi:Math.min(s.phi,1.0),theta:s.theta},750);
 }
 function toggleFactoryPan(){
  if(!factory3d.controls)return;
  const THREE=globalThis.THREE;
  factory3d.pan=!factory3d.pan;
  factory3d.controls.mouseButtons.LEFT=factory3d.pan?THREE.MOUSE.PAN:THREE.MOUSE.ROTATE;
+ factory3d.controls.mouseButtons.RIGHT=factory3d.pan?THREE.MOUSE.ROTATE:THREE.MOUSE.PAN;
  factory3d.controls.touches.ONE=factory3d.pan?THREE.TOUCH.PAN:THREE.TOUCH.ROTATE;
  factory3d.controls.touches.TWO=THREE.TOUCH.DOLLY_PAN;
  const btn=document.getElementById('orbitPanBtn');
- if(btn){btn.classList.toggle('active',factory3d.pan);btn.textContent=factory3d.pan?'單指旋轉':'單指平移';}
+ if(btn){btn.classList.toggle('active',factory3d.pan);const t=factory3d.pan?'目前：單指平移（點一下改回旋轉）':'切換為單指平移';btn.title=t;btn.setAttribute('aria-label',t);btn.setAttribute('aria-pressed',String(factory3d.pan));}
  setGestureHint('3d');
 }
-function pickFactory(event){
- if(!factory3d.ready)return;
+function factoryHit(event){
+ if(!factory3d.ready)return null;
  const rect=factory3d.renderer.domElement.getBoundingClientRect();
- if(!rect.width||!rect.height)return;
+ if(!rect.width||!rect.height)return null;
  factory3d.pointer.x=((event.clientX-rect.left)/rect.width)*2-1;
  factory3d.pointer.y=-((event.clientY-rect.top)/rect.height)*2+1;
  factory3d.raycaster.setFromCamera(factory3d.pointer,factory3d.camera);
@@ -998,8 +1138,21 @@ function pickFactory(event){
  for(const hit of hits){
   const id=hit.object.userData.equipmentId;
   const root=id&&groups.get(id);
-  if(root&&root.visible!==false){select(root);return;}
+  if(root&&root.visible!==false&&root.userData.mesh3d?.visible!==false)return root;
  }
+ return null;
+}
+function pickFactory(event){
+ const root=factoryHit(event);
+ if(root){select(root);focusFactoryMachine(root);}
+}
+function hoverFactory(root){
+ if(factory3d.hover===root)return;
+ factory3d.hover?.userData.label3d?.classList.remove('hover');
+ factory3d.hover=root||null;
+ root?.userData.label3d?.classList.add('hover');
+ factory3d.renderer.domElement.style.cursor=root?'pointer':'';
+ kickFactoryRender();
 }
 function machineFootprint(root){
  const rect=root.userData.region||[0,0,80,80];
@@ -1015,74 +1168,118 @@ function kindMaterial(kind,mats){
  if(kind==='toilet')return mats.dark;
  return mats.steel;
 }
+function factoryGlowTexture(THREE){
+ const c=document.createElement('canvas');c.width=c.height=128;
+ const g=c.getContext('2d'),grad=g.createRadialGradient(64,64,0,64,64,64);
+ grad.addColorStop(0,'rgba(255,255,255,1)');grad.addColorStop(.35,'rgba(255,255,255,.55)');grad.addColorStop(1,'rgba(255,255,255,0)');
+ g.fillStyle=grad;g.fillRect(0,0,128,128);
+ return new THREE.CanvasTexture(c);
+}
+function factoryFadeTexture(THREE){
+ const c=document.createElement('canvas');c.width=4;c.height=64;
+ const g=c.getContext('2d'),grad=g.createLinearGradient(0,0,0,64);
+ grad.addColorStop(0,'rgba(255,255,255,0)');grad.addColorStop(1,'rgba(255,255,255,1)');
+ g.fillStyle=grad;g.fillRect(0,0,4,64);
+ return new THREE.CanvasTexture(c);
+}
 function buildMachineMesh(THREE,root,mats,shared){
  const kind=root.userData.kind;
  const {length,width}=machineFootprint(root);
  const group=new THREE.Group();
  const mat=kindMaterial(kind,mats);
+ const seg=factory3d.mobile?16:28;
  let height=1.3;
- const add=(mesh)=>{group.add(mesh);return mesh;};
+ const add=(mesh,edges)=>{group.add(mesh);if(edges)addEdges(mesh);return mesh;};
+ const addEdges=mesh=>{const e=new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry,25),mats.edge);mesh.add(e);return e;};
+ const box=(w,h,d,m,y,edges=true)=>{const b=add(new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m),edges);b.position.y=y;return b;};
+ const porthole=(r,y,z)=>{
+  const ring=add(new THREE.Mesh(new THREE.TorusGeometry(r,r*.13,8,seg),mats.chrome));ring.position.set(0,y,z);
+  const glass=add(new THREE.Mesh(new THREE.CircleGeometry(r*.92,seg),mats.door));glass.position.set(0,y,z+.005);
+ };
+ const plinth=()=>box(length*1.03,.12,width*1.03,mats.trim,.06,false);
  if(kind==='washer'||kind==='vertical'||kind==='dryclean'){
   height=Math.max(1.7,width*1.05);
-  const body=add(new THREE.Mesh(new THREE.BoxGeometry(length,height,width),mat));
-  body.position.y=height/2;
-  const door=add(new THREE.Mesh(new THREE.CylinderGeometry(Math.min(width,length)*0.28,Math.min(width,length)*0.28,0.08,10),mats.cyan));
-  door.rotation.x=Math.PI/2;door.position.set(0,height*0.55,width/2);
+  plinth();
+  box(length,height-.12,width,mat,.12+(height-.12)/2);
+  box(length*.92,.16,.05,mats.panel,height-.2).position.z=width/2+.02;
+  box(length*.5,.03,.06,mats.led,height-.2).position.z=width/2+.03;
+  porthole(Math.min(width,length)*.28,height*.5,width/2+.02);
  }else if(kind==='dryer'){
   height=Math.max(2.1,width*1.25);
-  const body=add(new THREE.Mesh(new THREE.BoxGeometry(length*0.9,height,width),mats.blue));
-  body.position.y=height/2;
-  const door=add(new THREE.Mesh(new THREE.CylinderGeometry(width*0.32,width*0.32,0.1,10),mats.glass));
-  door.rotation.x=Math.PI/2;door.position.set(0,height*0.48,width/2);
+  plinth();
+  box(length*.9,height-.12,width,mats.blue,.12+(height-.12)/2);
+  box(length*.82,.18,.05,mats.panel,height-.22).position.z=width/2+.02;
+  box(length*.4,.03,.06,mats.led,height-.22).position.z=width/2+.03;
+  porthole(Math.min(width,length*.9)*.33,height*.47,width/2+.02);
+  const vent=add(new THREE.Mesh(new THREE.CylinderGeometry(width*.12,width*.12,.5,seg),mats.chrome));vent.position.set(-length*.2,height+.25,-width*.15);
  }else if(kind==='folding'||String(kind).startsWith('line')){
   height=Math.max(0.85,width*0.42);
-  const body=add(new THREE.Mesh(new THREE.BoxGeometry(length,height,width),mats.blue));
-  body.position.y=height/2;
+  box(length,height*.78,width,mats.blue,height*.39);
+  box(length*1.01,.07,width*.86,mats.belt,height*.78+.035,false);
+  for(const s of [-1,1]){const r=add(new THREE.Mesh(new THREE.CylinderGeometry(height*.16,height*.16,width*.9,seg),mats.chrome));r.rotation.x=Math.PI/2;r.position.set(s*length/2,height*.74,0);}
+  box(length*.96,.05,.05,mats.led,height*.55).position.z=width/2+.01;
  }else if(kind==='crane'){
-  height=0.45;
-  const beam=add(new THREE.Mesh(new THREE.BoxGeometry(length*2.1,0.22,0.28),mats.orange));
-  beam.position.y=0.35;
+  height=0.6;
+  for(const s of [-1,1]){box(length*2.1,.18,.16,mats.orange,.35).position.z=s*.32;}
+  box(.7,.32,.86,mats.dark,.62);
+  const hook=add(new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,.5,6),mats.chrome));hook.position.y=.22;
  }else if(kind==='office'){
   height=Math.max(2.6,width*0.72);
-  const body=add(new THREE.Mesh(new THREE.BoxGeometry(length,height,width),mats.glass));
-  body.position.y=height/2;
-  const slab=add(new THREE.Mesh(new THREE.BoxGeometry(length*0.96,0.08,width*0.96),mats.steel));
-  slab.position.y=height*0.5;
+  box(length,height,width,mats.glass,height/2).children[0].material=mats.edgeBright;
+  box(length*.96,.08,width*.96,mats.steel,height*.5,false);
+  box(length*1.02,.1,width*1.02,mats.trim,height+.05,false);
  }else if(kind==='tank'||kind==='water'||kind==='boiler'||kind==='manganese'){
   height=Math.max(1.7,width*0.85);
-  const body=add(new THREE.Mesh(new THREE.CylinderGeometry(width*0.34,width*0.4,height,10),kind==='boiler'?mats.orange:kind==='manganese'?mats.cyan:mats.steel));
-  body.position.y=height/2;
+  const bodyMat=kind==='boiler'?mats.orange:kind==='manganese'?mats.cyan:mats.steel;
+  const r=width*.37;
+  const body=add(new THREE.Mesh(new THREE.CylinderGeometry(r,r*1.06,height,seg),bodyMat));body.position.y=height/2;
+  const cap=add(new THREE.Mesh(new THREE.SphereGeometry(r,seg,8,0,Math.PI*2,0,Math.PI/2),bodyMat));cap.scale.y=.35;cap.position.y=height;
+  for(const y of [.22,.72]){const band=add(new THREE.Mesh(new THREE.TorusGeometry(r*1.03,.045,6,seg),mats.trim));band.rotation.x=Math.PI/2;band.position.y=height*y;}
+  if(kind==='boiler'){const st=add(new THREE.Mesh(new THREE.CylinderGeometry(r*.18,r*.2,height*.7,seg),mats.chrome));st.position.set(r*.45,height+height*.3,0);height*=1.5;}
+  else height+=r*.35;
  }else if(kind==='pressZone'||kind==='fan'){
   height=0.22;
-  const pad=add(new THREE.Mesh(new THREE.BoxGeometry(length,0.12,width),mats.zone));
-  pad.position.y=0.08;
+  box(length,.1,width,mats.zone,.06).children[0].material=mats.edgeBright;
  }else if(kind==='worktable'){
-  height=0.7;
-  const top=add(new THREE.Mesh(new THREE.BoxGeometry(length,0.16,width),mats.steel));
-  top.position.y=0.62;
+  height=0.8;
+  box(length,.08,width,mats.steel,.76);
+  for(const [sx,sz] of [[-1,-1],[1,-1],[-1,1],[1,1]]){const leg=box(.07,.72,.07,mats.chrome,.36,false);leg.position.x=sx*(length/2-.08);leg.position.z=sz*(width/2-.08);}
  }else{
   height=Math.max(1.05,width*0.65);
-  const body=add(new THREE.Mesh(new THREE.BoxGeometry(length,height,width),mat));
-  body.position.y=height/2;
+  plinth();
+  box(length,height-.12,width,mat,.12+(height-.12)/2);
+  box(length*.94,.06,width*.94,mats.panel,height+.03,false);
+  box(length*.6,.03,.05,mats.led,height*.8).position.z=width/2+.01;
  }
  const point=scenePoint(root);
  if(point.y>0.35){
-  const leg=add(new THREE.Mesh(new THREE.BoxGeometry(0.14,point.y,0.14),mats.steel));
-  leg.position.y=-point.y/2;
+  for(const s of [-1,1]){const leg=box(.12,point.y,.12,mats.chrome,-point.y/2,false);leg.position.x=s*length*.42;}
+  box(length*1.06,.08,width*1.06,mats.trim,-.04,false);
  }
- const pad=add(new THREE.Mesh(shared.pad,new THREE.MeshBasicMaterial({color:0x34d399,transparent:true,opacity:0.42,depthWrite:false})));
- pad.rotation.x=-Math.PI/2;pad.position.y=0.04;pad.scale.set(Math.max(length,width)*1.15,Math.min(length,width)*1.2,1);
- const light=add(new THREE.Mesh(shared.bulb,new THREE.MeshBasicMaterial({color:0x34d399})));
- light.position.y=height+0.28;
- root.userData.statusMat=pad.material;
- root.userData.lightMat=light.material;
- root.userData.labelHeight=height+0.62;
- root.userData.mesh3d=group;
  const visual=safeVisual(root);
+ const glowMat=new THREE.MeshBasicMaterial({map:shared.glow,color:visual.color,transparent:true,opacity:.55,depthWrite:false,blending:THREE.AdditiveBlending});
+ const glow=add(new THREE.Mesh(shared.plane,glowMat));
+ glow.rotation.x=-Math.PI/2;glow.position.y=.03;glow.scale.set(length*1.9,width*2.1,1);glow.userData.noShadow=true;
+ const ringMat=new THREE.MeshBasicMaterial({color:visual.color,transparent:true,opacity:.7,depthWrite:false,side:THREE.DoubleSide});
+ const ring=add(new THREE.Mesh(shared.ring,ringMat));
+ ring.rotation.x=-Math.PI/2;ring.position.y=.05;ring.userData.noShadow=true;
+ ring.userData.base={x:length*.62+.25,y:width*.62+.25};ring.scale.set(ring.userData.base.x,ring.userData.base.y,1);
+ const bulbMat=new THREE.MeshBasicMaterial({color:visual.color});
+ const bulb=add(new THREE.Mesh(shared.bulb,bulbMat));
+ bulb.position.y=height+0.3;
+ const stem=add(new THREE.Mesh(shared.stem,mats.chrome));stem.position.y=height+.12;
+ const haloMat=new THREE.SpriteMaterial({map:shared.glow,color:visual.color,transparent:true,opacity:.9,depthWrite:false,blending:THREE.AdditiveBlending});
+ const halo=new THREE.Sprite(haloMat);halo.scale.set(.85,.85,1);halo.position.y=height+.3;group.add(halo);
+ root.userData.statusMat=glowMat;
+ root.userData.lightMat=bulbMat;
+ root.userData.statusMats=[glowMat,ringMat,bulbMat,haloMat];
+ root.userData.ring3d=ring;
+ root.userData.phase=Math.random();
+ root.userData.footprint3d={length,width};
+ root.userData.labelHeight=height+0.75;
+ root.userData.mesh3d=group;
  root.userData.statusKey=visual.key;
- pad.material.color.setHex(visual.color);
- light.material.color.setHex(visual.color);
- group.traverse(obj=>{if(obj.isMesh){obj.userData.equipmentId=root.userData.id;factory3d.pickables.push(obj);if(!factory3d.mobile)obj.castShadow=true;}});
+ group.traverse(obj=>{if(obj.isMesh){obj.userData.equipmentId=root.userData.id;factory3d.pickables.push(obj);if(!factory3d.mobile&&!obj.userData.noShadow){obj.castShadow=true;obj.receiveShadow=true;}}});
  group.position.set(point.x,point.y,point.z);
  group.rotation.y=sceneYaw(root);
  return group;
@@ -1102,9 +1299,9 @@ function initFactory3D(THREE){
  factory3d.proj=new THREE.Vector3();
  factory3d.pointer=new THREE.Vector2();
  const scene=new THREE.Scene();
- scene.fog=new THREE.FogExp2(0x07111d,factory3d.mobile?0.011:0.009);
- const camera=new THREE.PerspectiveCamera(42,1,0.1,500);
- const renderer=new THREE.WebGLRenderer({antialias:!factory3d.mobile,alpha:true,powerPreference:factory3d.mobile?'low-power':'high-performance',stencil:false});
+ scene.fog=new THREE.Fog(0x07111d,60,220);
+ const camera=new THREE.PerspectiveCamera(40,1,0.1,600);
+ const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:factory3d.mobile?'low-power':'high-performance',stencil:false});
  renderer.setClearColor(0x000000,0);
  renderer.shadowMap.enabled=!factory3d.mobile;
  if(!factory3d.mobile&&THREE.PCFSoftShadowMap)renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -1112,39 +1309,52 @@ function initFactory3D(THREE){
  renderer.domElement.tabIndex=-1;
  host.replaceChildren(renderer.domElement);
  const controls=new THREE.OrbitControls(camera,renderer.domElement);
- controls.enableDamping=!factory3d.mobile;
- controls.dampingFactor=0.08;
+ controls.enableDamping=true;
+ controls.dampingFactor=factory3d.mobile?0.12:0.08;
  controls.enablePan=true;
- controls.screenSpacePanning=true;
- controls.maxPolarAngle=Math.PI/2-0.06;
- controls.minPolarAngle=0.02;
- controls.zoomSpeed=factory3d.mobile?0.7:0.9;
- controls.rotateSpeed=factory3d.mobile?0.65:0.85;
- controls.panSpeed=factory3d.mobile?0.7:0.8;
+ controls.screenSpacePanning=false;
+ controls.maxPolarAngle=Math.PI/2-0.08;
+ controls.minPolarAngle=0;
+ controls.zoomSpeed=factory3d.mobile?0.9:1.0;
+ controls.rotateSpeed=factory3d.mobile?0.75:0.7;
+ controls.panSpeed=factory3d.mobile?0.9:0.9;
+ controls.autoRotateSpeed=0.7;
  controls.touches.ONE=THREE.TOUCH.ROTATE;
  controls.touches.TWO=THREE.TOUCH.DOLLY_PAN;
  controls.mouseButtons.LEFT=THREE.MOUSE.ROTATE;
+ controls.mouseButtons.MIDDLE=THREE.MOUSE.DOLLY;
  controls.mouseButtons.RIGHT=THREE.MOUSE.PAN;
+ const std=(color,o={})=>new THREE.MeshStandardMaterial({color,roughness:.5,metalness:.2,...o});
  const mats={
-  steel:new THREE.MeshLambertMaterial({color:0xd5dee8}),
-  blue:new THREE.MeshLambertMaterial({color:0x0b8ec8}),
-  cyan:new THREE.MeshLambertMaterial({color:0x67e8f9}),
-  orange:new THREE.MeshLambertMaterial({color:0xf97316}),
-  purple:new THREE.MeshLambertMaterial({color:0x8b7cc9}),
-  glass:new THREE.MeshLambertMaterial({color:0x9bd7ff,transparent:true,opacity:0.4}),
-  dark:new THREE.MeshLambertMaterial({color:0x334155}),
-  floor:new THREE.MeshLambertMaterial({color:0x102033}),
-  curb:new THREE.MeshLambertMaterial({color:0x38bdf8,transparent:true,opacity:0.4}),
-  zone:new THREE.MeshLambertMaterial({color:0x38bdf8,transparent:true,opacity:0.28})
+  steel:std(0xd6dee8,{metalness:.45,roughness:.38}),
+  chrome:std(0xe2e8f0,{metalness:.8,roughness:.25}),
+  blue:std(0x1190d4,{metalness:.25,roughness:.42}),
+  cyan:std(0x5ad8ec,{metalness:.2,roughness:.4}),
+  orange:std(0xf97316,{metalness:.25,roughness:.45}),
+  purple:std(0x8b7cc9,{metalness:.25,roughness:.45}),
+  glass:std(0x9bd7ff,{transparent:true,opacity:.22,metalness:.1,roughness:.05,depthWrite:false}),
+  door:std(0x0b2a44,{metalness:.6,roughness:.12,emissive:0x0a3a5a,emissiveIntensity:.6}),
+  panel:std(0x1e293b,{metalness:.3,roughness:.6}),
+  trim:std(0x253347,{metalness:.4,roughness:.55}),
+  belt:std(0x111827,{roughness:.9,metalness:0}),
+  dark:std(0x3a4a60),
+  led:new THREE.MeshBasicMaterial({color:0x67e8f9}),
+  floor:std(0x0d1b2c,{roughness:.85,metalness:.15}),
+  zone:std(0x38bdf8,{transparent:true,opacity:.18,depthWrite:false}),
+  edge:new THREE.LineBasicMaterial({color:0xbae6fd,transparent:true,opacity:.28}),
+  edgeBright:new THREE.LineBasicMaterial({color:0x7dd3fc,transparent:true,opacity:.85})
  };
- scene.add(new THREE.AmbientLight(0xdbeafe,factory3d.mobile?0.92:0.72));
- const sun=new THREE.DirectionalLight(0xffffff,factory3d.mobile?0.45:0.85);
- sun.position.set(18,42,14);
- if(!factory3d.mobile){sun.castShadow=true;sun.shadow.mapSize.set(512,512);sun.shadow.camera.near=1;sun.shadow.camera.far=140;}
+ scene.add(new THREE.HemisphereLight(0xcfe8ff,0x0a1424,factory3d.mobile?1.05:0.85));
+ scene.add(new THREE.AmbientLight(0x9fb7d6,0.22));
+ const sun=new THREE.DirectionalLight(0xffffff,factory3d.mobile?0.75:0.95);
+ sun.position.set(22,46,30);
+ if(!factory3d.mobile){sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.near=1;sun.shadow.camera.far=200;sun.shadow.bias=-0.0006;sun.shadow.normalBias=0.02;}
  scene.add(sun);
- const shared={pad:new THREE.PlaneGeometry(1,1),bulb:new THREE.SphereGeometry(0.13,8,6)};
+ const rim=new THREE.DirectionalLight(0x38bdf8,0.45);rim.position.set(-30,18,-26);scene.add(rim);
+ const shared={plane:new THREE.PlaneGeometry(1,1),ring:new THREE.RingGeometry(.93,1,48),bulb:new THREE.SphereGeometry(0.12,12,8),stem:new THREE.CylinderGeometry(.025,.025,.24,6),glow:factoryGlowTexture(THREE)};
  let minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity;
  labels.replaceChildren();
+ factory3d.pickables=[];
  for(const root of groups.values()){
   const group=buildMachineMesh(THREE,root,mats,shared);
   scene.add(group);
@@ -1152,7 +1362,7 @@ function initFactory3D(THREE){
   minX=Math.min(minX,p.x);maxX=Math.max(maxX,p.x);minZ=Math.min(minZ,p.z);maxZ=Math.max(maxZ,p.z);
   const el=document.createElement('button');
   el.type='button';
-  el.className='equip-label';
+  el.className='equip-label culled';
   el.style.transform='translate3d(-9999px,-9999px,0)';
   el.dataset.equipmentId=root.userData.id;
   const visual=safeVisual(root);
@@ -1163,36 +1373,69 @@ function initFactory3D(THREE){
   mark.hidden=!visual.mark;
   if(visual.mark)mark.textContent=visual.mark;
   el.addEventListener('pointerdown',event=>event.stopPropagation());
-  el.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();select(root);});
+  el.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();select(root);focusFactoryMachine(root);});
+  el.addEventListener('pointerenter',()=>{if(!factory3d.mobile)hoverFactory(root);});
+  el.addEventListener('pointerleave',()=>{if(factory3d.hover===root)hoverFactory(null);});
   labels.appendChild(el);
   root.userData.label3d=el;
  }
- const cx=(minX+maxX)/2,cz=(minZ+maxZ)/2,fw=Math.max(24,(maxX-minX)+16),fd=Math.max(24,(maxZ-minZ)+16);
+ if(!Number.isFinite(minX)){minX=maxX=minZ=maxZ=0;}
+ const cx=(minX+maxX)/2,cz=(minZ+maxZ)/2,fw=Math.max(24,(maxX-minX)+12),fd=Math.max(24,(maxZ-minZ)+12);
+ // floor slab with a glowing outline
  const floor=new THREE.Mesh(new THREE.BoxGeometry(fw,0.4,fd),mats.floor);
- floor.position.set(cx,-0.22,cz);
+ floor.position.set(cx,-0.2,cz);
  floor.receiveShadow=!factory3d.mobile;
  scene.add(floor);
- const grid=new THREE.GridHelper(Math.max(fw,fd),factory3d.mobile?18:28,0x38bdf8,0x1e3a5f);
- grid.position.set(cx,0.02,cz);
- const gridMat=Array.isArray(grid.material)?grid.material:[grid.material];
- for(const material of gridMat){material.transparent=true;material.opacity=0.28;}
+ const outline=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(fw,fd)),new THREE.LineBasicMaterial({color:0x38bdf8,transparent:true,opacity:.9}));
+ outline.rotation.x=-Math.PI/2;outline.position.set(cx,.015,cz);scene.add(outline);
+ const span=Math.max(fw,fd);
+ const grid=new THREE.GridHelper(span,Math.round(span/2),0x2aa7e0,0x16324d);
+ grid.position.set(cx,0.01,cz);
+ grid.scale.set(fw/span,1,fd/span);
+ for(const material of (Array.isArray(grid.material)?grid.material:[grid.material])){material.transparent=true;material.opacity=0.22;material.depthWrite=false;}
  scene.add(grid);
- const curbH=0.28,curbT=0.16;
- for(const [w,d,x,z] of [[fw,curbT,cx,cz-fd/2],[fw,curbT,cx,cz+fd/2],[curbT,fd,cx-fw/2,cz],[curbT,fd,cx+fw/2,cz]]){
-  const curb=new THREE.Mesh(new THREE.BoxGeometry(w,curbH,d),mats.curb);
-  curb.position.set(x,curbH/2,z);
-  scene.add(curb);
+ // translucent glass walls fading upward
+ const fade=factoryFadeTexture(THREE),wallH=factory3d.mobile?1.4:1.8;
+ const wallMat=new THREE.MeshBasicMaterial({color:0x38bdf8,alphaMap:fade,transparent:true,opacity:.32,side:THREE.DoubleSide,depthWrite:false});
+ for(const [len,x,z,ry] of [[fw,cx,cz-fd/2,0],[fw,cx,cz+fd/2,0],[fd,cx-fw/2,cz,Math.PI/2],[fd,cx+fw/2,cz,Math.PI/2]]){
+  const wall=new THREE.Mesh(new THREE.PlaneGeometry(len,wallH),wallMat);
+  wall.position.set(x,wallH/2,z);wall.rotation.y=ry;
+  scene.add(wall);
  }
+ // corner posts
+ for(const [x,z] of [[cx-fw/2,cz-fd/2],[cx+fw/2,cz-fd/2],[cx-fw/2,cz+fd/2],[cx+fw/2,cz+fd/2]]){
+  const post=new THREE.Mesh(new THREE.BoxGeometry(.22,wallH+.2,.22),mats.led);post.position.set(x,(wallH+.2)/2,z);scene.add(post);
+ }
+ // dark ground that fades into the fog
+ const ground=new THREE.Mesh(new THREE.CircleGeometry(span*3,48),new THREE.MeshBasicMaterial({color:0x050c16}));
+ ground.rotation.x=-Math.PI/2;ground.position.set(cx,-0.42,cz);scene.add(ground);
+ // selection marker
+ const selMat=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.95,depthWrite:false,side:THREE.DoubleSide});
+ const selection=new THREE.Group();
+ for(let i=0;i<4;i++){const arc=new THREE.Mesh(new THREE.RingGeometry(.94,1.02,24,1,i*Math.PI/2+.18,Math.PI/2-.36),selMat);selection.add(arc);}
+ selection.rotation.x=-Math.PI/2;selection.visible=false;
+ scene.add(selection);
+ factory3d.selection=selection;
  if(!factory3d.mobile){
-  const span=Math.max(fw,fd);
-  sun.shadow.camera.left=-span;sun.shadow.camera.right=span;sun.shadow.camera.top=span;sun.shadow.camera.bottom=-span;
+  sun.shadow.camera.left=-span*.7;sun.shadow.camera.right=span*.7;sun.shadow.camera.top=span*.7;sun.shadow.camera.bottom=-span*.7;
+  sun.position.set(cx+22,46,cz+30);
   sun.target.position.set(cx,0,cz);scene.add(sun.target);
  }
+ scene.fog.near=span*1.2;scene.fog.far=span*4;
  factory3d.scene=scene;factory3d.camera=camera;factory3d.renderer=renderer;factory3d.controls=controls;
- factory3d.center={x:cx,z:cz};factory3d.span=Math.max(fw,fd);factory3d.floor={w:fw,d:fd};
+ factory3d.center={x:cx,z:cz};factory3d.span=span;factory3d.floor={w:fw,d:fd};
  factory3d.raycaster=new THREE.Raycaster();
- controls.minDistance=6;controls.maxDistance=factory3d.span*2.4;
+ controls.target.set(cx,0,cz);
+ camera.position.set(cx,span,cz+span);
+ controls.minDistance=4;controls.maxDistance=span*2.6;
  controls.addEventListener('change',kickFactoryRender);
+ controls.addEventListener('start',()=>{factory3d.anim=null;stopAutoRotate();});
+ // keep the target on the factory floor so panning can't lose the scene
+ controls.addEventListener('change',()=>{
+  const t=controls.target,lim=factory3d.floor;
+  const x=Math.min(cx+lim.w/2,Math.max(cx-lim.w/2,t.x)),z=Math.min(cz+lim.d/2,Math.max(cz-lim.d/2,t.z));
+  if(x!==t.x||z!==t.z){const dx=x-t.x,dz=z-t.z;t.x=x;t.z=z;camera.position.x+=dx;camera.position.z+=dz;}
+ });
  let pointers=0,press=null;
  renderer.domElement.addEventListener('pointerdown',event=>{
   pointers+=1;
@@ -1206,6 +1449,15 @@ function initFactory3D(THREE){
   pickFactory(event);
  });
  renderer.domElement.addEventListener('pointercancel',()=>{pointers=Math.max(0,pointers-1);press=null;});
+ let hoverQueued=false,lastMove=null;
+ renderer.domElement.addEventListener('pointermove',event=>{
+  if(factory3d.mobile||event.pointerType==='touch'||event.buttons)return;
+  lastMove=event;
+  if(hoverQueued)return;hoverQueued=true;
+  requestAnimationFrame(()=>{hoverQueued=false;if(lastMove)hoverFactory(factoryHit(lastMove));});
+ });
+ renderer.domElement.addEventListener('pointerleave',()=>hoverFactory(null));
+ renderer.domElement.addEventListener('dblclick',event=>{const root=factoryHit(event);if(!root)setFactoryCamera(factory3d.mode==='top'?'top':'overview');});
  renderer.domElement.addEventListener('webglcontextlost',event=>{
   event.preventDefault();
   factory3d.ready=false;factory3d.failed=true;
@@ -1214,6 +1466,29 @@ function initFactory3D(THREE){
   toast('3D 視圖中斷，已改顯示平面地圖');
  });
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stopFactoryRender();else if(document.body.classList.contains('view-3d'))kickFactoryRender();});
+ wireFactoryPad();
+ new MutationObserver(()=>{const open=document.body.classList.contains('panel-open');if(open!==factory3d.panelOpen){factory3d.panelOpen=open;setTimeout(onFactoryResize,0);}}).observe(document.body,{attributes:true,attributeFilter:['class']});
+}
+function wireFactoryPad(){
+ const on=(id,fn)=>{const el=document.getElementById(id);if(el)el.onclick=event=>{event.preventDefault();fn();};};
+ const STEP=Math.PI/4;
+ on('rotL3d',()=>rotateFactory(-STEP));
+ on('rotR3d',()=>rotateFactory(STEP));
+ on('tiltUp3d',()=>tiltFactory(-0.25));
+ on('tiltDown3d',()=>tiltFactory(0.25));
+ on('zoomIn3d',()=>zoomFactory(0.72));
+ on('zoomOut3d',()=>zoomFactory(1.38));
+ on('autoRotate3d',toggleAutoRotate);
+ on('compass3d',()=>{stopAutoRotate();flyFactory({theta:0},600);});
+ on('home3d',()=>{stopAutoRotate();setFactoryCamera(factory3d.mode==='top'?'top':'overview');});
+ document.addEventListener('keydown',event=>{
+  if(!factory3d.ready||!document.body.classList.contains('view-3d')||document.body.classList.contains('inspection-open'))return;
+  if(event.altKey||event.ctrlKey||event.metaKey||/^(INPUT|TEXTAREA|SELECT)$/.test(event.target?.tagName||'')||event.target?.isContentEditable)return;
+  if(document.querySelector('dialog[open]'))return;
+  const act={ArrowLeft:()=>rotateFactory(-STEP/2),ArrowRight:()=>rotateFactory(STEP/2),ArrowUp:()=>tiltFactory(-0.15),ArrowDown:()=>tiltFactory(0.15),'+':()=>zoomFactory(.8),'=':()=>zoomFactory(.8),'-':()=>zoomFactory(1.25),'0':()=>setFactoryCamera(factory3d.mode==='top'?'top':'overview')}[event.key];
+  if(!act)return;
+  event.preventDefault();act();
+ });
 }
 function setViewMode(mode){
  const loading=document.getElementById('factory3dLoading');
@@ -1226,13 +1501,23 @@ function setViewMode(mode){
  };
  if(mode==='flat')return showFlat();
  if(!factory3d.ready&&!bootFactory3D())return showFlat('3D 視圖無法載入，已改顯示平面地圖');
+ const first=!factory3d.shown;
  document.body.classList.add('view-3d');document.body.classList.remove('view-flat');
  factory3d.mode=mode==='top'?'top':'3d';
- setFactoryCamera(factory3d.mode==='top'?'top':'overview');
  markViewButtons(factory3d.mode);
  setGestureHint('3d');
  onFactoryResize();
  syncFactory3DScene();
+ if(first){
+  // start from a wide sweeping angle, then glide into the overview
+  factory3d.shown=true;
+  const c=factory3d.center,T=globalThis.THREE,phi=factory3d.mode==='top'?0.001:0.88;
+  const r=factoryFitRadius(phi);
+  factory3d.camera.position.setFromSpherical(new T.Spherical(r*1.6,0.55,-0.9)).add(new T.Vector3(c.x,0,c.z));
+  factory3d.controls.target.set(c.x,0,c.z);
+  factory3d.camera.lookAt(factory3d.controls.target);
+  setFactoryCamera(factory3d.mode==='top'?'top':'overview',1400);
+ }else setFactoryCamera(factory3d.mode==='top'?'top':'overview');
  if(loading)loading.hidden=true;
  return factory3d.mode;
 }
@@ -1497,5 +1782,30 @@ button.active,.mode button.active{background:linear-gradient(180deg,rgba(14,116,
  .panel h2{font-size:20px}
  .equip-label{padding:2px 6px!important}
 }
+/* 3D control pad */
+#orbit3dPad{position:fixed;z-index:34;right:14px;bottom:var(--pad3d-bottom,170px);display:grid;grid-template-columns:repeat(2,42px);gap:6px;padding:8px;border-radius:18px;background:rgba(9,20,36,.82);border:1px solid rgba(56,189,248,.35);box-shadow:0 8px 32px rgba(0,0,0,.45),0 0 16px rgba(56,189,248,.12);backdrop-filter:blur(12px);-webkit-user-select:none;user-select:none}
+#orbit3dPad button{position:static!important;width:42px;height:42px;min-height:0!important;min-width:0;padding:0!important;display:grid!important;place-items:center;border-radius:12px!important;border:1px solid rgba(56,189,248,.28)!important;background:rgba(8,20,36,.92)!important;box-shadow:none!important;color:#bae6fd!important;cursor:pointer;touch-action:manipulation;transition:background .15s,transform .1s,border-color .15s}
+#orbit3dPad button:hover{background:rgba(14,116,144,.55)!important;border-color:#22d3ee!important;color:#fff!important}
+#orbit3dPad button:active{transform:scale(.92)}
+#orbit3dPad button.active{background:linear-gradient(180deg,rgba(14,116,144,.95),rgba(8,51,68,.95))!important;border-color:#22d3ee!important;color:#fff!important;box-shadow:0 0 12px rgba(34,211,238,.4)!important}
+#orbit3dPad button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#orbit3dPad #compass3d{grid-column:1/-1;width:100%;height:56px;border-radius:14px!important}
+#orbit3dPad #compass3d svg{width:48px;height:48px;stroke:none}
+#orbit3dPad #compass3d svg circle:first-child{stroke:currentColor;stroke-width:1}
+#compassNeedle{transition:transform .05s linear}
+body.view-flat #orbit3dPad,body.panel-open #orbit3dPad,body.inspection-open #orbit3dPad{display:none!important}
+.equip-label{transition:opacity .18s ease,visibility .18s}
+.equip-label.culled{opacity:0!important;visibility:hidden;pointer-events:none!important}
+.equip-label.hover{border-color:#e0f2fe!important;box-shadow:0 0 16px rgba(125,211,252,.75)!important;z-index:4}
+#factory3d{background:radial-gradient(ellipse at 50% 38%,#16304a 0%,#0a1726 55%,#03070e 100%)!important}
+@media(max-width:820px){
+ #orbit3dPad{left:50%;right:auto;transform:translateX(-50%);grid-template-columns:repeat(10,32px);gap:4px;padding:5px;border-radius:14px}
+ #orbit3dPad button{width:32px;height:34px;border-radius:9px!important}
+ #orbit3dPad button svg{width:18px;height:18px}
+ #orbit3dPad #compass3d{grid-column:auto;width:32px;height:34px}
+ #orbit3dPad #compass3d svg{width:30px;height:30px}
+}
+@media(max-height:560px){#orbit3dPad{grid-template-columns:repeat(5,36px)}#orbit3dPad #compass3d{grid-column:auto;height:36px}#orbit3dPad #compass3d svg{width:32px;height:32px}#orbit3dPad button{width:36px;height:36px}}
+@media(pointer:coarse){#orbit3dPad{backdrop-filter:none;background:rgba(9,20,36,.94)}}
 </style>
 </body></html>
