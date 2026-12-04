@@ -882,15 +882,16 @@ const DASH_ART={
  washer:{src:'assets/washer-front.png'},dryer:{src:'assets/dryer-pfx120.png',credit:'圖片：株式会社ビクター特販'},folding:{src:'assets/folding.png'},
  lineICC:{src:'assets/finishing.png'},lineIRT:{src:'assets/finishing.png'},lineSMF:{src:'assets/finishing.png'},lineN5:{src:'assets/finishing.png'},
  manganese:{src:'assets/manganese-front.png'},longPress:{src:'assets/press-front-v4.png'},tank:{src:'assets/tank.png'},water:{src:'assets/water.png'},
- vertical:{atlas:[0,3]},dryclean:{atlas:[0,5]},crane:{atlas:[2,1]},pressZone:{atlas:[3,5]},shirt:{atlas:[1,4]},boiler:{atlas:[2,4]},
+ vertical:{src:'assets/washer-neo100.png'},dryclean:{atlas:[0,5]},crane:{atlas:[2,1]},pressZone:{atlas:[3,5]},shirt:{atlas:[1,4]},boiler:{atlas:[2,4]},
  compressor:{atlas:[2,2]},office:{atlas:[3,2]},worktable:{atlas:[3,3]},fan:{atlas:[3,4]},packer:{atlas:[3,1]}
 };
+const DASH_ART_BY_ID={'W35-01':{src:'assets/washer-eco35b.png'},'W50-01':{src:'assets/washer-iwe50.png'}};
 const DASH_SERIES={checked:'#0ea5e9',abnormal:'#f43f5e'};
 const DASH_RESULT=[['normal','正常','#10b981','✓'],['abnormal','異常','#f43f5e','!'],['na','不適用','#64748b','–']];
 let dashRoot=null,dashClock=0,dashFocus=null;
 const dayDiff=(a,b)=>Math.round((Date.parse(b+'T00:00:00Z')-Date.parse(a+'T00:00:00Z'))/86400000);
-function dashArt(kind){
- const art=DASH_ART[kind];
+function dashArt(m){
+ const art=DASH_ART_BY_ID[m.id]||DASH_ART[m.kind];
  if(!art)return '<div class="dash-noart"><span>尚無此設備圖片</span></div>';
  if(art.src)return `<img src="${art.src}" alt="" draggable="false">`+(art.credit?`<small class="dash-credit">${art.credit}</small>`:'');
  const [r,c]=art.atlas;
@@ -964,7 +965,7 @@ function renderEquipDash(){
    <div class="dash-chip"><span>下次查檢</span><b>${I(s.due||'待設定')}</b></div>
    <div class="dash-chip"><span>上次清潔</span><b>${I(s.clean||'尚無紀錄')}</b></div>
   </div>
-  <div class="dash-stage"><div class="dash-ring"></div><div class="dash-art">${dashArt(m.kind)}</div></div>
+  <div class="dash-stage"><div class="dash-ring"></div><div class="dash-art">${dashArt(m)}</div></div>
   <div class="dash-actions"><button type="button" id="dashInspect" class="dash-primary">✓ 開啟查檢清單</button><button type="button" id="dashEdit">${canManage()?'✎ 編輯資料・維修紀錄':'查看資料・維修紀錄'}</button></div>
  </section>
  <section class="dash-card dash-trend"><h3>查檢趨勢 <small>近 12 週</small></h3>${dashLineChart(d.weeks)}</section>
