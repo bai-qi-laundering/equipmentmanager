@@ -879,7 +879,7 @@ function paintPanelStatus(root){
 }
 // ---------- 設備看板：點設備後的全螢幕介紹頁（只顯示系統內實際資料） ----------
 const DASH_ART={
- washer:{src:'assets/washer-front.png'},dryer:{src:'assets/dryer-pfx120.png',credit:'圖片：株式会社ビクター特販'},folding:{src:'assets/folding.png'},
+ washer:{src:'assets/washer-front.png'},dryer:{src:'assets/dryer-pfx120.png'},folding:{src:'assets/folding.png'},
  lineICC:{src:'assets/finishing.png'},lineIRT:{src:'assets/finishing.png'},lineSMF:{src:'assets/finishing.png'},lineN5:{src:'assets/finishing.png'},
  manganese:{src:'assets/manganese-front.png'},longPress:{src:'assets/press-front-v4.png'},tank:{src:'assets/tank.png'},water:{src:'assets/water.png'},
  vertical:{src:'assets/washer-neo100.png'},dryclean:{atlas:[0,5]},crane:{atlas:[2,1]},pressZone:{atlas:[3,5]},shirt:{atlas:[1,4]},boiler:{atlas:[2,4]},
@@ -893,7 +893,7 @@ const dayDiff=(a,b)=>Math.round((Date.parse(b+'T00:00:00Z')-Date.parse(a+'T00:00
 function dashArt(m){
  const art=DASH_ART_BY_ID[m.id]||DASH_ART[m.kind];
  if(!art)return '<div class="dash-noart"><span>尚無此設備圖片</span></div>';
- if(art.src)return `<img src="${art.src}" alt="" draggable="false">`+(art.credit?`<small class="dash-credit">${art.credit}</small>`:'');
+ if(art.src)return `<img src="${art.src}" alt="" draggable="false">`;
  const [r,c]=art.atlas;
  return `<div class="dash-atlas" style="background-position:${c/5*100}% ${r/3*100}%"></div>`;
 }
@@ -2186,7 +2186,6 @@ body.layout-edit .equip-label{cursor:grab;touch-action:none}
 .dash-art img{max-width:100%;max-height:clamp(200px,44vh,400px);object-fit:contain;user-select:none}
 .dash-atlas{width:min(100%,clamp(200px,44vh,380px));aspect-ratio:1;background:url('assets/equipment-atlas-v6.png') no-repeat;background-size:600% 400%}
 .dash-noart{width:min(100%,300px);aspect-ratio:4/3;display:grid;place-items:center;border:1px dashed rgba(125,211,252,.5);border-radius:16px;color:#7dd3fc;background:rgba(8,30,52,.5)}
-.dash-credit{position:absolute;right:0;bottom:-18px;color:#64748b;font-size:10px;white-space:nowrap}
 @keyframes dashFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
 @media(prefers-reduced-motion:reduce){.dash-art,.dash-ring::after,#equipDash{animation:none}}
 .dash-actions{position:relative;z-index:2;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding-top:6px}
