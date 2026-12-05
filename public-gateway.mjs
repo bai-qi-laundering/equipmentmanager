@@ -24,11 +24,11 @@ http.createServer(async(req,res)=>{
   (req.method==='POST'&&['/api/push-enrollments','/api/push-enrollments/redeem','/api/push-test'].includes(url.pathname));
  // Device credentials are forwarded only to the explicitly scoped device API routes.
  const deviceReadRoute=req.method==='GET'&&(
-  ['/api/device-layout','/api/device-inspection-sync'].includes(url.pathname)||
+  ['/api/device-layout','/api/device-inspection-sync','/api/device-parts'].includes(url.pathname)||
   /^\/api\/device-checklists\/[^/]+$/.test(url.pathname)||
   /^\/api\/device-checklist-photos\/[^/]+\/(?:image|thumbnail)$/.test(url.pathname)
  );
- const deviceWriteRoute=(req.method==='POST'&&(['/api/device-inspection-sync','/api/device-checklist-photos','/api/editor-inspection-sync'].includes(url.pathname)||/^\/api\/editor-repairs\/[^/]+$/.test(url.pathname)))||(req.method==='PUT'&&url.pathname==='/api/editor-layout');
+ const deviceWriteRoute=(req.method==='POST'&&(['/api/device-inspection-sync','/api/device-checklist-photos','/api/editor-inspection-sync'].includes(url.pathname)||/^\/api\/editor-repairs\/[^/]+$/.test(url.pathname)))||(req.method==='PUT'&&(url.pathname==='/api/editor-layout'||/^\/api\/editor-parts\/[^/]+$/.test(url.pathname)));
  if(url.pathname!=='/api/health'&&!pushPublicRoute&&!deviceReadRoute&&!deviceWriteRoute){
   const match=/^Bearer ([a-f0-9]{64})$/i.exec(req.headers.authorization||'');
   if(!match){res.writeHead(401);return res.end(JSON.stringify({error:'access_required'}));}

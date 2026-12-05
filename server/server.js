@@ -38,6 +38,7 @@ const ensureSchema = async () => {
   await pool.query(`ALTER TABLE inspection_sync_entities ADD COLUMN IF NOT EXISTS created_by TEXT`);
   await pool.query(`CREATE TABLE IF NOT EXISTS checklist_photos (id UUID PRIMARY KEY,equipment_id TEXT NOT NULL,task_id TEXT NOT NULL,name TEXT NOT NULL,width INTEGER NOT NULL,height INTEGER NOT NULL,image BYTEA NOT NULL,thumbnail BYTEA NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT now())`);
   await pool.query(`ALTER TABLE checklist_photos ADD COLUMN IF NOT EXISTS created_by TEXT`);
+  await pool.query(`CREATE TABLE IF NOT EXISTS equipment_parts(equipment_id TEXT PRIMARY KEY,items JSONB NOT NULL DEFAULT '[]'::jsonb,revision BIGINT NOT NULL DEFAULT 0,updated_at TIMESTAMPTZ NOT NULL DEFAULT now())`);
 };
 let reminderWorker;
 app.use((req, res, next) => {
@@ -295,6 +296,50 @@ const loadDeviceLayout=async (req, res) => {
     res.status(500).json({ error: 'layout_load_failed' });
   }
 };
+
+// 零件備品：每台設備一份清單；料號（partNo）保留給之後串接庫存系統。
+const PART_TEXT={partNo:64,name:100,spec:200,unit:20,supplier:100,location:100,notes:500};
+function cleanParts(items){
+ if(!Array.isArray(items)||items.length>200)return null;
+ const out=[],ids=new Set();
+ for(const p of items){
+  if(!p||typeof p!=='object'||typeof p.id!=='string'||!/^[A-Za-z0-9_-]{1,64}$/.test(p.id)||ids.has(p.id))return null;
+  ids.add(p.id);
+  const part={id:p.id};
+  for(const [k,max]of Object.entries(PART_TEXT)){const v=p[k]??'';if(typeof v!=='string'||v.length>max)return null;part[k]=v.trim();}
+  if(!part.name)return null;
+  for(const k of ['qty','stock']){const v=p[k]??null;if(v!==null&&(typeof v!=='number'||!Number.isFinite(v)||v<0||v>1e9))return null;part[k]=v;}
+  out.push(part);
+ }
+ return out;
+}
+const loadParts=async(_req,res)=>{
+ try{const {rows}=await pool.query('SELECT equipment_id,items,revision FROM equipment_parts ORDER BY equipment_id');
+  res.json({partsVersion:1,parts:Object.fromEntries(rows.map(r=>[r.equipment_id,{items:r.items,revision:Number(r.revision)}]))});
+ }catch{res.status(500).json({error:'parts_load_failed'});}
+};
+const saveParts=async(req,res)=>{
+ const equipmentId=String(req.params.equipmentId),body=req.body||{},items=cleanParts(body.items),expected=body.expectedRevision;
+ if(!items||!Number.isInteger(expected)||expected<0)return res.status(400).json({error:'invalid_parts'});
+ const client=await pool.connect();
+ try{
+  await client.query('BEGIN');
+  const exists=await client.query('SELECT 1 FROM equipment WHERE id=$1',[equipmentId]);
+  if(!exists.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'equipment_not_found'});}
+  const old=await client.query('SELECT items,revision FROM equipment_parts WHERE equipment_id=$1 FOR UPDATE',[equipmentId]);
+  const current=old.rowCount?Number(old.rows[0].revision):0;
+  if(current!==expected){await client.query('ROLLBACK');return res.status(409).json({error:'parts_conflict',revision:current,items:old.rows[0]?.items||[]});}
+  await client.query(`INSERT INTO equipment_parts(equipment_id,items,revision,updated_at) VALUES($1,$2::jsonb,$3,now())
+   ON CONFLICT(equipment_id) DO UPDATE SET items=EXCLUDED.items,revision=EXCLUDED.revision,updated_at=now()`,[equipmentId,JSON.stringify(items),current+1]);
+  await client.query('COMMIT');
+  res.json({ok:true,revision:current+1,items});
+ }catch{await client.query('ROLLBACK').catch(()=>{});res.status(500).json({error:'parts_save_failed'});}
+ finally{client.release();}
+};
+app.get('/api/parts',loadParts);
+app.get('/api/device-parts',requireEnrolledDevice,loadParts);
+app.put('/api/parts/:equipmentId',saveParts);
+app.put('/api/editor-parts/:equipmentId',requireEnrolledDevice,requireDeviceEditor,saveParts);
 
 app.get('/api/layout',loadDeviceLayout);
 app.get('/api/device-layout',requireEnrolledDevice,loadDeviceLayout);

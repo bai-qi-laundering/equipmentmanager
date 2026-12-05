@@ -173,7 +173,7 @@ body.panel-open .equipment-tools{display:none}
 </style>
 </head>
 <body class="view-3d">
-<div id="modelVersion" style="position:fixed;z-index:37;left:8px;bottom:2px;color:#a9c9df;font-size:10px;pointer-events:none">設備地圖 V23 · 3D 預設 · 查檢清單 V6 · 同步 R4</div><div id="app"><div id="factory3d" aria-label="工廠 3D 視圖"></div><div id="factory3dLabels"></div><p id="factory3dLoading" role="status">正在建立廠區 3D 視圖…</p><div id="canvas"><div id="flatViewport" aria-label="工廠設備地圖"><div id="flatMap"><img id="flatImage" src="factory-map-clean-v13.svg" alt="已確認的工廠設備配置" width="1024" height="1536" draggable="false" decoding="async" fetchpriority="high"><div id="oldFinishingFloor" aria-hidden="true"></div><div id="shiftedSMF" class="shiftedFinishing" aria-hidden="true"></div><div id="shiftedICC" class="shiftedFinishing" aria-hidden="true"></div><img id="drycleanFront" src="assets/dryclean-front.svg" alt="" width="94" height="119" draggable="false"><div id="hotspots"></div></div></div></div>
+<div id="modelVersion" style="position:fixed;z-index:37;left:8px;bottom:2px;color:#a9c9df;font-size:10px;pointer-events:none">設備地圖 V24 · 3D 預設 · 查檢清單 V6 · 同步 R4</div><div id="app"><div id="factory3d" aria-label="工廠 3D 視圖"></div><div id="factory3dLabels"></div><p id="factory3dLoading" role="status">正在建立廠區 3D 視圖…</p><div id="canvas"><div id="flatViewport" aria-label="工廠設備地圖"><div id="flatMap"><img id="flatImage" src="factory-map-clean-v13.svg" alt="已確認的工廠設備配置" width="1024" height="1536" draggable="false" decoding="async" fetchpriority="high"><div id="oldFinishingFloor" aria-hidden="true"></div><div id="shiftedSMF" class="shiftedFinishing" aria-hidden="true"></div><div id="shiftedICC" class="shiftedFinishing" aria-hidden="true"></div><img id="drycleanFront" src="assets/dryclean-front.svg" alt="" width="94" height="119" draggable="false"><div id="hotspots"></div></div></div></div>
 <div class="top">
   <div class="logo"><span class="logo-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 20h18M4 20V9l5-3v14M13 20V5l7-3v18"/></svg></span><span class="logo-text"><b>百麒洗滌廠</b><small>3D 設備監控</small></span></div>
   <select id="filter"><option>全部設備</option><option>洗衣設備</option><option>折疊設備</option><option>烘乾設備</option><option>燙床設備</option><option>整燙設備</option><option>周邊設備</option></select>
@@ -217,6 +217,7 @@ body.panel-open .equipment-tools{display:none}
 <button id="inspectionEntry">✓ 查檢清單</button><section id="inspectionOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="inspectionTitle"><header class="ins-header"><button id="inspectionBack">返回地圖</button><h2 id="inspectionTitle">設備查檢清單</h2><button id="inspectionSettingsBtn">設定／備份</button></header><div class="ins-sync"><span id="inspectionSyncStatus">正在連接 NAS…</span> <button id="inspectionSyncBtn" type="button">同步 NAS</button> <button id="inspectionConflictBtn" type="button" hidden>處理版本衝突</button></div><main id="inspectionContent"></main><footer id="inspectionSaveBar" hidden><b id="inspectionProgress">已查檢 0 項</b><button id="inspectionSubmit" class="ins-primary">確認送出查檢</button></footer></section>
 <section id="categoryDrawer" hidden role="dialog" aria-labelledby="categoryTitle"><header><h2 id="categoryTitle">設備清單</h2><button id="categoryClose" aria-label="關閉設備清單">×</button></header><div id="categoryRows"></div></section>
 <dialog id="photoViewer" aria-labelledby="photoViewerTitle"><header><b id="photoViewerTitle">查檢照片</b><button id="photoViewerClose" type="button">關閉 ×</button></header><p id="photoViewerState" role="status"></p><img id="photoViewerImage" alt="查檢照片大圖"></dialog>
+<dialog id="partsDialog" aria-labelledby="partsTitle"><form id="partsForm" novalidate><header><div><b id="partsTitle">零件備品</b><small id="partsSub"></small></div><button type="button" id="partsCancelX" aria-label="關閉零件備品">×</button></header><p class="parts-hint">看板只顯示「名稱＋庫存量」，點名稱才會展開料號、規格、供應商、存放位置。料號之後用來對應庫存系統。</p><div id="partsRows"></div><div class="parts-tools"><button type="button" id="partsAdd">＋ 新增零件</button><span class="parts-gap"></span><button type="button" id="partsExport">匯出全部設備 CSV</button><label class="parts-import">匯入 CSV<input type="file" id="partsImport" accept=".csv,text/csv"></label></div><p id="partsStatus" role="status"></p><footer><button type="button" id="partsCancel">取消</button><button type="submit" id="partsSave" class="parts-primary">儲存到 NAS</button></footer></form></dialog>
 <script src="./vendor/three-0.128.0.min.js" defer></script>
 <script src="./vendor/OrbitControls-0.128.0.js" defer></script>
 <script type="module">
@@ -243,8 +244,8 @@ async function apiFetch(url,options={}){
   if(member&&/^[a-f0-9]{64}$/i.test(member.deviceToken||'')){
    const parsed=new URL(url,API_BASE);
    const path=parsed.pathname;
-   const editorWrite=member.canEdit===true&&((method==='PUT'&&path==='/api/layout')||(method==='POST'&&(path==='/api/inspection-sync'||/^\/api\/repairs\/[^/]+$/.test(path))));
-   if(editorWrite||(method==='GET'&&(path==='/api/layout'||path==='/api/inspection-sync'||/^\/api\/checklists\/[^/]+$/.test(path)||/^\/api\/checklist-photos\/[^/]+\/(?:thumbnail|image)$/.test(path)))||(method==='POST'&&['/api/inspection-sync','/api/checklist-photos'].includes(path))){
+   const editorWrite=member.canEdit===true&&((method==='PUT'&&(path==='/api/layout'||/^\/api\/parts\/[^/]+$/.test(path)))||(method==='POST'&&(path==='/api/inspection-sync'||/^\/api\/repairs\/[^/]+$/.test(path))));
+   if(editorWrite||(method==='GET'&&(path==='/api/layout'||path==='/api/parts'||path==='/api/inspection-sync'||/^\/api\/checklists\/[^/]+$/.test(path)||/^\/api\/checklist-photos\/[^/]+\/(?:thumbnail|image)$/.test(path)))||(method==='POST'&&['/api/inspection-sync','/api/checklist-photos'].includes(path))){
     parsed.pathname=path.replace(/^\/api\//,editorWrite?'/api/editor-':'/api/device-');
     target=parsed.href;
     headers.set('Authorization','Bearer '+member.deviceToken);
@@ -301,7 +302,7 @@ function setSyncBadge(text,ok=false){
  el.style.borderColor=ok?'#1bd58d':'#245b88';
  el.style.color=ok?'#8ff1c6':'#a9c9df';
  const version=document.getElementById('modelVersion');
- if(version)version.textContent='設備地圖 V23 · 3D 預設 · 查檢清單 V6 · 同步 R4｜'+text;
+ if(version)version.textContent='設備地圖 V24 · 3D 預設 · 查檢清單 V6 · 同步 R4｜'+text;
 }
 function shortMapName(name){return String(name).replace(/^直式洗衣機\s*#/,"洗衣機 #").replace(/（L 型 (後段|末段)）/,"（L 型）");}
 function applyEquipmentName(root,name){
@@ -441,7 +442,8 @@ function applyMetadata(root,row){
  }else if(k==='notes')decodeEquipmentMetadata(root,normalized[k]);else root.userData[k]=normalized[k];}
 }
 let layoutReading=false;
-async function loadRemoteLayout(){
+async function loadRemoteLayout(){const ok=await loadRemoteLayoutCore();loadParts();return ok;}
+async function loadRemoteLayoutCore(){
  if(syncing||layoutReading)return false;
  layoutReading=true;
  nasReadState.status='正在讀取 NAS';nasReadState.ok=false;setSyncBadge(nasReadState.status);renderNasReadDetails();
@@ -628,6 +630,174 @@ function machineSummary(m){let due=machineTasks(m).map(t=>taskDue(m,t)).filter(B
 let inspectionView='list',inspectionMachineId='',inspectionFilter='due',inspectionQuery='',inspectionPeriod='due',inspectionFocus=null;
 const inspectEl=document.getElementById('inspectionOverlay'),inspectContent=document.getElementById('inspectionContent');
 const I=escapeInspection;
+// ---------- 零件備品：每台設備一份清單，存在 NAS；料號保留給之後串接庫存系統 ----------
+const PARTS_KEY='factoryPartsV1',PARTS_EXCLUDED_KINDS=new Set(['toilet','office']);
+const PART_FIELDS=[['name','名稱',100],['stock','庫存量',0,'number'],['unit','單位',20],['partNo','料號',64],['spec','規格',200],['qty','每台用量',0,'number'],['supplier','供應商',100],['location','存放位置',100],['notes','備註',500]];
+let partsData=(()=>{try{const v=JSON.parse(localStorage.getItem(PARTS_KEY)||'{}');return v&&typeof v==='object'?v:{};}catch{return {};}})();
+let partsServerReady=null,partsEditRoot=null,partsBusy=false;
+function partsApplies(root){return !!root&&!PARTS_EXCLUDED_KINDS.has(root.userData.kind);}
+function partsOf(id){return partsData[String(id)]?.items||[];}
+function partNum(v){return Number(v).toLocaleString('zh-TW',{maximumFractionDigits:2});}
+async function loadParts(){
+ try{
+  const r=await apiFetch(API_BASE+'/api/parts',{cache:'no-store'});
+  if(r.status===404){partsServerReady=false;return false;}
+  if(!r.ok)throw Error('HTTP '+r.status);
+  const d=await r.json();if(d.partsVersion!==1||!d.parts||typeof d.parts!=='object')throw Error('bad');
+  partsData=d.parts;partsServerReady=true;localStorage.setItem(PARTS_KEY,JSON.stringify(partsData));return true;
+ }catch{return false;}
+ finally{refreshEquipDash();}
+}
+function dashParts(root){
+ const items=partsOf(root.userData.id);
+ const manage=canManage()?`<button type="button" class="dash-mini" id="dashPartsEdit">${items.length?'✎ 管理':'＋ 新增'}</button>`:'';
+ const rows=items.map(p=>{
+  const unit=p.unit?' '+p.unit:'',stock=p.stock==null?'未填':partNum(p.stock)+unit;
+  const det=[['料號',p.partNo],['規格',p.spec],['每台用量',p.qty==null?'':partNum(p.qty)+unit],['供應商',p.supplier],['存放位置',p.location],['備註',p.notes]].filter(([,v])=>v);
+  return `<li><details><summary><span>${I(p.name)}</span><b data-state="${p.stock==null?'none':p.stock<=0?'out':''}">庫存量 ${I(stock)}</b></summary><dl>${det.map(([k,v])=>`<div><dt>${k}</dt><dd>${I(v)}</dd></div>`).join('')||'<div><dd class="muted">尚未填寫料號、供應商、存放位置</dd></div>'}</dl></details></li>`;
+ }).join('');
+ const note=partsServerReady===false?'<p class="dash-parts-note">NAS 尚未更新零件備品服務，請先執行系統更新</p>':'';
+ return `<section class="dash-card dash-parts"><h3>零件備品 <small>${items.length} 項</small>${manage}</h3>${items.length?`<ul>${rows}</ul>`:'<p class="muted dash-parts-empty">尚未建立零件清單</p>'}${note}</section>`;
+}
+function newPartId(){return 'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
+function partRowHtml(p){
+ return `<fieldset class="parts-row" data-id="${I(p.id)}"><legend>${I(p.name||'新零件')}</legend>${PART_FIELDS.map(([k,label,max,type])=>{
+  const v=p[k]==null?'':String(p[k]);
+  return `<label class="pf-${k}"><span>${label}${k==='name'?' *':''}</span><input name="${k}" ${type==='number'?'type="number" min="0" step="any" inputmode="decimal"':`type="text" maxlength="${max}"`} value="${I(v)}"${k==='name'?' required':''}></label>`;
+ }).join('')}<button type="button" class="parts-del">刪除</button></fieldset>`;
+}
+function renderPartsRows(items){
+ const box=document.getElementById('partsRows');
+ box.innerHTML=items.length?items.map(partRowHtml).join(''):'<p class="parts-empty">還沒有零件，按「＋ 新增零件」開始。</p>';
+}
+function collectPartsRows(){
+ const items=[];
+ for(const row of document.querySelectorAll('#partsRows .parts-row')){
+  const p={id:row.dataset.id};
+  for(const [k,label,,type]of PART_FIELDS){
+   const input=row.querySelector(`[name="${k}"]`),raw=input.value.trim();
+   if(type==='number'){
+    if(raw===''){p[k]=null;continue;}
+    const n=Number(raw);
+    if(!Number.isFinite(n)||n<0){input.focus();throw Error(label+'需為 0 以上的數字');}
+    p[k]=n;
+   }else p[k]=raw;
+  }
+  if(!p.name){row.querySelector('[name="name"]').focus();throw Error('每個零件都要填名稱');}
+  items.push(p);
+ }
+ return items;
+}
+function setPartsStatus(text,state){const el=document.getElementById('partsStatus');el.textContent=text||'';el.dataset.state=state||'';}
+function openPartsEditor(root){
+ if(!canManage())return toast('需要管理權限才能編輯零件備品');
+ partsEditRoot=root;
+ document.getElementById('partsTitle').textContent='零件備品 · '+root.userData.name;
+ document.getElementById('partsSub').textContent=root.userData.id;
+ renderPartsRows(partsOf(root.userData.id));
+ setPartsStatus(partsServerReady===false?'NAS 尚未更新零件備品服務，儲存前請先執行系統更新':'','');
+ document.getElementById('partsDialog').showModal();
+}
+async function putParts(id,items){
+ const expectedRevision=Number(partsData[id]?.revision)||0;
+ const r=await apiFetch(API_BASE+'/api/parts/'+encodeURIComponent(id),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({items,expectedRevision})});
+ const d=await r.json().catch(()=>({}));
+ if(r.status===409){partsData[id]={items:d.items||[],revision:Number(d.revision)||0};localStorage.setItem(PARTS_KEY,JSON.stringify(partsData));const e=Error('conflict');e.conflict=true;throw e;}
+ if(r.status===404)throw Error(d.error==='equipment_not_found'?'NAS 找不到這台設備':'NAS 尚未更新零件備品服務，請先執行系統更新');
+ if(!r.ok||!d.ok)throw Error('儲存失敗 HTTP '+r.status);
+ partsData[id]={items:d.items,revision:d.revision};partsServerReady=true;localStorage.setItem(PARTS_KEY,JSON.stringify(partsData));
+}
+async function savePartsEditor(){
+ if(partsBusy||!partsEditRoot)return;
+ let items;try{items=collectPartsRows();}catch(e){return setPartsStatus(e.message,'error');}
+ const id=String(partsEditRoot.userData.id),btn=document.getElementById('partsSave');
+ partsBusy=true;btn.disabled=true;setPartsStatus('儲存到 NAS…','pending');
+ try{await putParts(id,items);setPartsStatus('');document.getElementById('partsDialog').close();toast('零件備品已存到 NAS');refreshEquipDash();}
+ catch(e){if(e.conflict){renderPartsRows(partsOf(id));setPartsStatus('別人剛更新過這台的零件清單，已載入最新內容，請重新修改後再儲存','error');}else setPartsStatus(e.message,'error');}
+ finally{partsBusy=false;btn.disabled=false;}
+}
+const PART_CSV_HEAD=['設備編號','設備名稱',...PART_FIELDS.map(f=>f[1])];
+function csvCell(v){let s=v==null?'':String(v);if(/^[=+\-@\t\r]/.test(s))s="'"+s;return /[",\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;}
+function exportPartsCsv(){
+ const lines=[PART_CSV_HEAD.join(',')];
+ for(const root of [...groups.values()].filter(partsApplies).sort((a,b)=>String(a.userData.id).localeCompare(String(b.userData.id)))){
+  const items=partsOf(root.userData.id),base=[root.userData.id,root.userData.name];
+  if(!items.length)lines.push([...base,...PART_FIELDS.map(()=>'')].map(csvCell).join(','));
+  for(const p of items)lines.push([...base,...PART_FIELDS.map(([k])=>p[k])].map(csvCell).join(','));
+ }
+ const blob=new Blob(['﻿'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');
+ a.href=URL.createObjectURL(blob);a.download='零件備品-'+taipeiToday()+'.csv';document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+}
+function parseCsv(text){
+ const rows=[];let row=[],f='',q=false;
+ for(let i=0;i<text.length;i++){const c=text[i];
+  if(q){if(c==='"'){if(text[i+1]==='"'){f+='"';i++;}else q=false;}else f+=c;}
+  else if(c==='"')q=true;else if(c===','){row.push(f);f='';}
+  else if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;row.push(f);rows.push(row);row=[];f='';}
+  else f+=c;}
+ if(f||row.length){row.push(f);rows.push(row);}
+ return rows.filter(r=>r.some(v=>v.trim()));
+}
+async function readCsvFile(file){
+ const buf=await file.arrayBuffer();
+ let text=new TextDecoder('utf-8').decode(buf);
+ if(text.includes('�'))try{text=new TextDecoder('big5').decode(buf);}catch{}
+ return text.replace(/^﻿/,'');
+}
+async function importPartsCsv(file){
+ if(partsBusy)return;
+ try{
+  const rows=parseCsv(await readCsvFile(file));
+  const head=(rows.shift()||[]).map(h=>h.trim()),col=label=>head.indexOf(label);
+  if(col('設備編號')<0||col('名稱')<0)throw Error('找不到「設備編號」和「名稱」欄位，請用「匯出全部 CSV」的檔案格式');
+  const byId=new Map(),unknown=new Set();
+  rows.forEach((r,n)=>{
+   const id=(r[col('設備編號')]||'').trim();if(!id)return;
+   const root=groups.get(id);if(!root||!partsApplies(root)){unknown.add(id);return;}
+   if(!byId.has(id))byId.set(id,[]);
+   const name=(r[col('名稱')]||'').trim();if(!name)return;
+   const p={};
+   for(const [k,label,max,type]of PART_FIELDS){
+    let v=(col(label)<0?'':r[col(label)]||'').trim().replace(/^'(?=[=+\-@])/,'');
+    if(type==='number'){if(v===''){p[k]=null;continue;}const x=Number(v.replace(/,/g,''));if(!Number.isFinite(x)||x<0)throw Error(`第 ${n+2} 列「${label}」不是 0 以上的數字`);p[k]=x;}
+    else{if(v.length>max)throw Error(`第 ${n+2} 列「${label}」超過 ${max} 字`);p[k]=v;}
+   }
+   byId.get(id).push(p);
+  });
+  const changes=[];
+  for(const [id,list]of byId){
+   const old=partsOf(id),used=new Set();
+   for(const p of list){const hit=old.find(o=>!used.has(o.id)&&o.name===p.name&&(o.partNo||'')===(p.partNo||''));p.id=hit?hit.id:newPartId();used.add(p.id);}
+   const canon=a=>JSON.stringify(a.map(p=>PART_FIELDS.map(([k])=>p[k]??null).concat(p.id)));
+   if(canon(list)!==canon(old))changes.push([id,list]);
+  }
+  if(!changes.length)return setPartsStatus('檔案內容與目前資料相同，沒有需要更新的設備'+(unknown.size?`（略過不認得的設備編號：${[...unknown].slice(0,5).join('、')}）`:''),'');
+  const count=changes.reduce((n,[,l])=>n+l.length,0);
+  if(!confirm(`將更新 ${changes.length} 台設備的零件清單（共 ${count} 項零件）。\n檔案裡有列出的設備會以檔案內容為準，沒列出的設備不變。${unknown.size?`\n略過不認得的設備編號：${[...unknown].slice(0,5).join('、')}`:''}\n\n確定匯入？`))return;
+  partsBusy=true;let ok=0;const fail=[];
+  for(const [id,list]of changes){setPartsStatus(`匯入中… ${ok+fail.length+1}/${changes.length}`,'pending');try{await putParts(id,list);ok++;}catch(e){fail.push(id+(e.conflict?'（有人同時修改）':''));}}
+  if(partsEditRoot)renderPartsRows(partsOf(partsEditRoot.userData.id));
+  refreshEquipDash();
+  setPartsStatus(`已匯入 ${ok} 台設備`+(fail.length?`；失敗 ${fail.length} 台：${fail.slice(0,5).join('、')}`:''),fail.length?'error':'ok');
+ }catch(e){setPartsStatus(e.message||'匯入失敗','error');}
+ finally{partsBusy=false;}
+}
+(function wirePartsDialog(){
+ const dlg=document.getElementById('partsDialog');if(!dlg)return;
+ document.getElementById('partsAdd').onclick=()=>{
+  const box=document.getElementById('partsRows');box.querySelector('.parts-empty')?.remove();
+  box.insertAdjacentHTML('beforeend',partRowHtml({id:newPartId()}));
+  const row=box.lastElementChild;row.scrollIntoView({block:'nearest'});row.querySelector('[name="name"]').focus();
+ };
+ document.getElementById('partsRows').addEventListener('click',e=>{const del=e.target.closest('.parts-del');if(!del)return;const row=del.closest('.parts-row');const name=row.querySelector('[name="name"]').value.trim();if(name&&!confirm(`刪除「${name}」？`))return;row.remove();});
+ document.getElementById('partsRows').addEventListener('input',e=>{if(e.target.name==='name')e.target.closest('.parts-row').querySelector('legend').textContent=e.target.value.trim()||'新零件';});
+ document.getElementById('partsForm').addEventListener('submit',e=>{e.preventDefault();savePartsEditor();});
+ for(const id of ['partsCancel','partsCancelX'])document.getElementById(id).onclick=()=>dlg.close();
+ document.getElementById('partsExport').onclick=exportPartsCsv;
+ document.getElementById('partsImport').addEventListener('change',e=>{const f=e.target.files?.[0];e.target.value='';if(f)importPartsCsv(f);});
+ dlg.addEventListener('close',()=>{partsEditRoot=null;setPartsStatus('');document.getElementById('dashPartsEdit')?.focus?.({preventScroll:true});});
+})();
 const PHOTO_DB='factory-checklist-photos-v1',photoObjectUrls=new Set();let photoBusy=false,photoObserver=null,photoViewerUrl=null,photoViewerFocus=null;
 function photoDb(){return new Promise((resolve,reject)=>{const req=indexedDB.open(PHOTO_DB,1);req.onupgradeneeded=()=>{for(const name of ['full','thumb','meta'])req.result.createObjectStore(name,{keyPath:'id'});};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||Error('無法開啟照片儲存空間'));});}
 async function photoRead(store,id){const db=await photoDb();try{return await new Promise((resolve,reject)=>{const tx=db.transaction(store,'readonly'),req=tx.objectStore(store).get(id);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}finally{db.close();}}
@@ -922,24 +1092,6 @@ function dashDonut(result){
  const legend=DASH_RESULT.map(([k,label,color,icon])=>`<li><i style="background:${color}">${icon}</i><span>${label}</span><b>${result[k]}</b><em>${total?Math.round(result[k]/total*100)+'%':'—'}</em></li>`).join('');
  return `<div class="dash-donut"><svg viewBox="0 0 140 140" role="img" aria-label="近 90 天查檢結果：正常 ${result.normal}、異常 ${result.abnormal}、不適用 ${result.na}">${arcs}<text x="70" y="68" text-anchor="middle" class="dash-donut-num">${total}</text><text x="70" y="88" text-anchor="middle" class="dash-donut-cap">查檢項目</text></svg><ul>${legend}</ul></div>`;
 }
-function dashLineChart(weeks){
- const W=600,H=190,L=34,Rp=56,T=14,B=26,max=Math.max(4,...weeks.map(w=>w.checked));
- const nice=Math.ceil(max/4)*4,x=i=>L+i*(W-L-Rp)/(weeks.length-1),y=v=>T+(H-T-B)*(1-v/nice);
- let grid='';for(let g=0;g<=4;g++){const v=nice*g/4;grid+=`<line x1="${L}" x2="${W-Rp}" y1="${y(v)}" y2="${y(v)}" class="dash-grid"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" class="dash-axis">${v}</text>`;}
- const xl=weeks.map((w,i)=>i%2===1||i===weeks.length-1?`<text x="${x(i)}" y="${H-6}" text-anchor="middle" class="dash-axis">${w.end.slice(5).replace('-','/')}</text>`:'').join('');
- const line=(k)=>{const pts=weeks.map((w,i)=>`${x(i).toFixed(1)},${y(w[k]).toFixed(1)}`).join(' ');const last=weeks.at(-1);
-  return `<polyline points="${pts}" fill="none" stroke="${DASH_SERIES[k]}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`+
-   weeks.map((w,i)=>w[k]?`<circle cx="${x(i)}" cy="${y(w[k])}" r="3.5" fill="${DASH_SERIES[k]}" stroke="#0b1726" stroke-width="2"/>`:'').join('')+
-   `<text x="${x(weeks.length-1)+8}" y="${labelY(k)}" class="dash-direct">${k==='checked'?'查檢':'異常'} ${last[k]}</text>`;};
- const lastW=weeks.at(-1),ya=y(lastW.abnormal)+4,yc=Math.min(y(lastW.checked)+4,ya-14);
- const labelY=k=>k==='abnormal'?Math.min(ya,H-B-4):yc;
- const hits=weeks.map((w,i)=>`<rect class="dash-hit" x="${x(i)-(W-L-Rp)/(weeks.length-1)/2}" y="${T}" width="${(W-L-Rp)/(weeks.length-1)}" height="${H-T-B}" data-i="${i}"/>`).join('');
- const isEmpty=weeks.every(w=>!w.checked);
- const empty=isEmpty?`<text x="${(L+W-Rp)/2}" y="${H/2}" text-anchor="middle" class="dash-empty">近 12 週尚無查檢紀錄</text>`:'';
- const summary=weeks.map(w=>`${w.start}～${w.end}：查檢 ${w.checked} 項、異常 ${w.abnormal} 項`).join('；');
- return `<div class="dash-legend"><span><i style="background:${DASH_SERIES.checked}"></i>查檢項目數</span><span><i style="background:${DASH_SERIES.abnormal}"></i>異常項目數</span></div>
- <div class="dash-chart"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="近 12 週每週查檢趨勢。${summary}">${grid}${xl}<line class="dash-cross" x1="0" x2="0" y1="${T}" y2="${H-B}" visibility="hidden"/>${isEmpty?'':line('checked')+line('abnormal')}${empty}${isEmpty?'':hits}</svg><div class="dash-tip" hidden></div></div>`;
-}
 function dashCycle(label,last,days,today){
  if(!validDay(last)||!(days>0))return `<div class="dash-cycle"><div class="dash-cycle-top"><span>${label}</span><b class="muted">${validDay(last)?'未設定週期':'尚無紀錄'}</b></div><div class="dash-bar"><i style="width:0"></i></div></div>`;
  const next=addDays(last,days),left=dayDiff(today,next),pct=Math.min(100,Math.max(0,(days-left)/days*100));
@@ -968,34 +1120,23 @@ function renderEquipDash(){
   <div class="dash-stage"><div class="dash-ring"></div><div class="dash-art">${dashArt(m)}</div></div>
   <div class="dash-actions"><button type="button" id="dashInspect" class="dash-primary">✓ 開啟查檢清單</button><button type="button" id="dashEdit">${canManage()?'✎ 編輯資料・維修紀錄':'查看資料・維修紀錄'}</button></div>
  </section>
- <section class="dash-card dash-trend"><h3>查檢趨勢 <small>近 12 週</small></h3>${dashLineChart(d.weeks)}</section>
  <aside class="dash-side">
   <section class="dash-card"><h3>查檢結果 <small>近 90 天</small></h3>${dashDonut(d.result)}</section>
   <section class="dash-card"><h3>設備資料</h3><div class="dash-info">${info.map(([k,v])=>`<div><span>${k}</span><b>${I(v)}</b></div>`).join('')}</div></section>
   <section class="dash-card"><h3>清潔與保養</h3>${dashCycle('機台清潔',s.clean&&validDay(String(s.clean).slice(0,10))?String(s.clean).slice(0,10):m.cleaningLastDate,Number(m.cleaningCycleDays),today)}${dashCycle('定期保養',m.maintenanceLastDate,Number(m.maintenanceCycleDays),today)}<ul class="dash-tasks">${nextTasks}</ul></section>
-  <section class="dash-card"><h3>匯總資料</h3>
+  ${partsApplies(root)?dashParts(root):''}
+ </aside>
+ <section class="dash-card dash-summary"><h3>匯總資料</h3><div class="dash-summary-grid">
    <div class="dash-total"><span>累計查檢紀錄</span><b>${d.recs.length.toLocaleString('zh-TW')}</b></div>
    <ul class="dash-sum">
     <li><i>⏱</i><span>最近查檢</span><b>${I(lastRec?lastRec.date+'（'+lastRec.operator+'）':'尚無紀錄')}</b></li>
     <li data-state="${s.issues?'late':''}"><i>!</i><span>待處理異常</span><b>${s.issues} 項</b></li>
     <li><i>🔧</i><span>維修紀錄</span><b>${d.repairs.length} 筆</b></li>
     <li><i>$</i><span>維修金額合計</span><b>NT$ ${d.cost.toLocaleString('zh-TW',{maximumFractionDigits:0})}</b></li>
-   </ul></section>
- </aside>`;
+   </ul></div></section>`;
  el.querySelector('#dashInspect').onclick=()=>{closeEquipDash(true);openInspection(root.userData.id);};
  el.querySelector('#dashEdit').onclick=()=>{closeEquipDash(true);openPanel(root);};
- wireDashChart(el,d.weeks);
-}
-function wireDashChart(el,weeks){
- const box=el.querySelector('.dash-chart'),tip=box?.querySelector('.dash-tip'),cross=box?.querySelector('.dash-cross');
- if(!box)return;
- const show=rect=>{const i=Number(rect.dataset.i),w=weeks[i],r=rect.getBoundingClientRect(),b=box.getBoundingClientRect();
-  tip.innerHTML=`<b>${w.start.slice(5).replace('-','/')}～${w.end.slice(5).replace('-','/')}</b><span><i style="background:${DASH_SERIES.checked}"></i>查檢 ${w.checked} 項</span><span><i style="background:${DASH_SERIES.abnormal}"></i>異常 ${w.abnormal} 項</span>`;
-  tip.hidden=false;const cx=r.left+r.width/2-b.left;tip.style.left=Math.min(b.width-tip.offsetWidth-4,Math.max(4,cx+10))+'px';
-  const vx=Number(rect.getAttribute('x'))+Number(rect.getAttribute('width'))/2;cross.setAttribute('x1',vx);cross.setAttribute('x2',vx);cross.setAttribute('visibility','visible');};
- const hide=()=>{tip.hidden=true;cross.setAttribute('visibility','hidden');};
- box.querySelectorAll('.dash-hit').forEach(rect=>{rect.addEventListener('pointerenter',()=>show(rect));rect.addEventListener('pointerdown',()=>show(rect));});
- box.addEventListener('pointerleave',hide);
+ const partsBtn=el.querySelector('#dashPartsEdit');if(partsBtn)partsBtn.onclick=()=>openPartsEditor(root);
 }
 function tickDashClock(){
  const el=document.getElementById('dashClock');
@@ -2173,7 +2314,7 @@ body.layout-edit .equip-label{cursor:grab;touch-action:none}
 #equipDash.entering .dash-side>.dash-card:nth-child(1),#equipDash.entering .dash-chip:nth-child(1){animation-delay:.12s}
 #equipDash.entering .dash-side>.dash-card:nth-child(2),#equipDash.entering .dash-chip:nth-child(2){animation-delay:.18s}
 #equipDash.entering .dash-side>.dash-card:nth-child(3),#equipDash.entering .dash-chip:nth-child(3){animation-delay:.24s}
-#equipDash.entering .dash-side>.dash-card:nth-child(4),#equipDash.entering .dash-trend{animation-delay:.3s}
+#equipDash.entering .dash-side>.dash-card:nth-child(4),#equipDash.entering .dash-summary{animation-delay:.3s}
 @keyframes dashRise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 @keyframes dashOut{to{opacity:0;transform:translateX(105%)}}
 #equipDash[hidden]{display:none!important}
@@ -2189,7 +2330,7 @@ body.layout-edit .equip-label{cursor:grab;touch-action:none}
 #dashClock{justify-self:end;color:#a5f3fc;font-variant-numeric:tabular-nums;font-size:13px}
 .dash-body{position:relative;flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,300px);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"hero side" "trend side";gap:10px;padding:10px 12px}
 .dash-hero{grid-area:hero;position:relative;min-height:300px;display:flex;flex-direction:column}
-.dash-trend{grid-area:trend}
+.dash-summary{grid-area:trend}
 .dash-side{grid-area:side;display:flex;flex-direction:column;gap:8px;min-height:0}
 .dash-card{position:relative;padding:10px 12px;border-radius:12px;border:1px solid rgba(56,189,248,.3);background:linear-gradient(160deg,rgba(13,33,56,.9),rgba(6,16,30,.92));box-shadow:inset 0 1px 0 rgba(125,211,252,.08),0 8px 24px rgba(0,0,0,.35)}
 .dash-card::before{content:"";position:absolute;left:-1px;top:12px;width:3px;height:16px;border-radius:2px;background:#38bdf8;box-shadow:0 0 8px #38bdf8}
@@ -2248,19 +2389,52 @@ body.layout-edit .equip-label{cursor:grab;touch-action:none}
 .dash-sum li i{width:22px;height:22px;display:grid;place-items:center;border-radius:50%;border:1px solid rgba(56,189,248,.45);color:#7dd3fc;font-style:normal;font-size:11px}
 .dash-sum li b{color:#e2e8f0;font-variant-numeric:tabular-nums;text-align:right}
 .dash-sum li[data-state="late"] i{border-color:#f43f5e;color:#fb7185}.dash-sum li[data-state="late"] b{color:#fb7185}
-.dash-legend{display:flex;gap:16px;font-size:12px;color:#cbd5e1;margin:-2px 0 6px}
-.dash-legend i,.dash-tip i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
-.dash-chart{position:relative}
-.dash-chart svg{display:block;width:100%;height:150px}
-.dash-grid{stroke:#1e3a52;stroke-width:1;vector-effect:non-scaling-stroke}
-.dash-axis{fill:#64748b;font-size:11px}
-.dash-direct{fill:#cbd5e1;font-size:11px;font-weight:700}
-.dash-empty{fill:#64748b;font-size:13px}
-.dash-cross{stroke:#7dd3fc;stroke-opacity:.5;stroke-dasharray:3 3;vector-effect:non-scaling-stroke}
-.dash-hit{fill:transparent;cursor:crosshair}
-.dash-tip{position:absolute;top:6px;z-index:3;display:flex;flex-direction:column;gap:3px;padding:7px 10px;border-radius:8px;border:1px solid rgba(56,189,248,.5);background:rgba(4,14,26,.96);font-size:12px;color:#e2e8f0;pointer-events:none;white-space:nowrap}
-.dash-tip[hidden]{display:none}
 .dash-body .muted{color:#64748b}
+.dash-summary-grid{display:grid;grid-template-columns:minmax(130px,.55fr) minmax(0,1.45fr);gap:6px 18px;align-items:start}
+.dash-summary .dash-total{flex-direction:column;justify-content:flex-start;align-items:flex-start;gap:4px;padding:4px 16px 4px 0;border-bottom:0;border-right:1px solid rgba(51,65,85,.6);height:100%;box-sizing:border-box}
+.dash-summary .dash-total b{font-size:34px}
+.dash-card h3 .dash-mini{float:right;margin:-4px 0 0;min-height:32px;padding:3px 12px;border-radius:9px;border:1px solid rgba(56,189,248,.5);background:rgba(8,47,73,.8);color:#e0f2fe;font-size:12px;cursor:pointer}
+.dash-parts ul{list-style:none;margin:0;padding:0;max-height:260px;overflow:auto}
+.dash-parts li{border-top:1px solid rgba(51,65,85,.5)}
+.dash-parts summary{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:36px;cursor:pointer;font-size:13px;list-style:none}
+.dash-parts summary::-webkit-details-marker{display:none}
+.dash-parts summary span::before{content:"▸";display:inline-block;width:14px;color:#7dd3fc;transition:transform .2s}
+.dash-parts details[open] summary span::before{transform:rotate(90deg)}
+.dash-parts summary b{color:#67e8f9;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dash-parts summary b[data-state="out"]{color:#fb7185}.dash-parts summary b[data-state="none"]{color:#64748b;font-weight:600}
+.dash-parts dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px;margin:0 0 8px;padding:8px 10px;border-radius:8px;background:rgba(8,30,52,.7)}
+.dash-parts dt{color:#94a3b8;font-size:11px}.dash-parts dd{margin:1px 0 0;color:#e2e8f0;font-size:13px;overflow-wrap:anywhere}
+.dash-parts-empty{margin:0;font-size:13px}.dash-parts-note{margin:8px 0 0;color:#fbbf24;font-size:12px}
+#partsDialog{padding:0;border:1px solid #577c9b;border-radius:16px;background:#071421;color:#e2e8f0;width:min(980px,calc(100vw - 20px));max-height:92dvh}
+#partsDialog::backdrop{background:#000b}
+#partsForm{display:flex;flex-direction:column;max-height:92dvh}
+#partsDialog header{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid #1e3a52}
+#partsDialog header b{font-size:17px}#partsDialog header small{margin-left:8px;color:#94a3b8}
+#partsDialog header button{width:44px;height:44px;border-radius:10px;border:1px solid #335a78;background:#0b2236;color:#e0f2fe;font-size:20px;cursor:pointer}
+.parts-hint{margin:10px 16px 0;color:#94a3b8;font-size:12px}
+#partsRows{flex:1;min-height:120px;overflow:auto;padding:10px 16px;display:flex;flex-direction:column;gap:10px}
+.parts-row{display:grid;grid-template-columns:2fr 1fr .8fr 1.3fr 1.6fr 1fr 1.4fr 1.4fr 2fr auto;gap:8px;align-items:end;margin:0;padding:10px;border:1px solid #1e3a52;border-radius:12px;background:#0a1c2e}
+.parts-row legend{padding:0 6px;color:#7dd3fc;font-size:12px}
+.parts-row label span{display:block;color:#94a3b8;font-size:11px;margin-bottom:3px}
+.parts-row input{width:100%;box-sizing:border-box;min-height:38px;padding:6px 8px;border-radius:8px;border:1px solid #335a78;background:#06131f;color:#f1f5f9;font-size:14px}
+.parts-row input:focus{outline:2px solid #38bdf8;outline-offset:1px}
+.parts-del{min-height:38px;padding:6px 10px;border-radius:8px;border:1px solid #7f1d1d;background:#2a0f16;color:#fecaca;cursor:pointer}
+.parts-empty{color:#94a3b8;font-size:14px;text-align:center;padding:20px 0}
+.parts-tools{display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 8px}.parts-gap{flex:1}
+.parts-tools button,.parts-import,#partsDialog footer button{min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid #335a78;background:#0b2236;color:#e0f2fe;font-size:14px;cursor:pointer;display:inline-flex;align-items:center}
+.parts-import input{position:absolute;width:1px;height:1px;opacity:0}
+.parts-import:focus-within{outline:2px solid #38bdf8}
+#partsStatus{margin:0 16px;min-height:18px;font-size:13px;color:#94a3b8}#partsStatus[data-state="error"]{color:#fb7185}#partsStatus[data-state="ok"]{color:#34d399}
+#partsDialog footer{display:flex;justify-content:flex-end;gap:10px;padding:10px 16px 14px;border-top:1px solid #1e3a52}
+#partsDialog footer .parts-primary{background:linear-gradient(180deg,#0e7490,#0b4f66);border-color:#22d3ee;color:#fff}
+@media(max-width:900px){
+ .dash-summary-grid{grid-template-columns:1fr}
+ .dash-summary .dash-total{flex-direction:row;justify-content:space-between;align-items:baseline;border-right:0;border-bottom:1px solid rgba(51,65,85,.6);padding:0 0 8px}
+ .dash-parts ul{max-height:none}
+ .parts-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .parts-row .pf-name,.parts-row .pf-notes{grid-column:1/-1}
+ .parts-del{grid-column:1/-1}
+}
 body.dash-open #orbit3dPad,body.dash-open #inspectionEntry,body.dash-open #pushSetupBtn,body.dash-open .touch-help{display:none!important}
 @media(max-width:900px){body.dash-open #modelVersion{display:none}}
 @media(max-width:900px){
@@ -2268,7 +2442,7 @@ body.dash-open #orbit3dPad,body.dash-open #inspectionEntry,body.dash-open #pushS
  @keyframes dashIn{from{opacity:.4;transform:translateY(105%)}to{opacity:1;transform:none}}
  @keyframes dashOut{to{opacity:0;transform:translateY(105%)}}
  .dash-body{display:flex;flex-direction:column;padding:8px 10px calc(14px + env(safe-area-inset-bottom))}
- .dash-body>*{flex:none}.dash-hero{order:1}.dash-side{order:2}.dash-trend{order:3}
+ .dash-body>*{flex:none}.dash-hero{order:1}.dash-side{order:2}.dash-summary{order:3}
  .dash-head{grid-template-columns:auto 1fr;padding:calc(8px + env(safe-area-inset-top)) 10px 8px}
  #dashClock{display:none}
  .dash-title{text-align:right}.dash-title h2{font-size:18px}
