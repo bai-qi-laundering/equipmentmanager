@@ -5,7 +5,7 @@ PATH=/usr/local/bin:/usr/bin:/bin:/var/packages/ContainerManager/target/usr/bin:
 export PATH
 cd "${EQUIPMENT_PROJECT_DIR:-/volume1/docker/equipment-manager}"
 umask 077
-release_ref=${EQUIPMENT_UPDATE_REF:-7061195a1d82727853292531c68285718fb4ad99}
+release_ref=${EQUIPMENT_UPDATE_REF:-a5830e85ccb0ba814dcb7c60932b37ce319e4e4e}
 case "$release_ref" in *[!a-f0-9]*|'') echo '停止：更新版本必須是完整提交 SHA'; exit 1;; esac
 if test "${#release_ref}" -ne 40; then echo '停止：更新版本必須是完整提交 SHA'; exit 1; fi
 lock=.equipment-update.lock
