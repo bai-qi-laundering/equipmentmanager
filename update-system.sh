@@ -5,7 +5,7 @@ PATH=/usr/local/bin:/usr/bin:/bin:/var/packages/ContainerManager/target/usr/bin:
 export PATH
 cd "${EQUIPMENT_PROJECT_DIR:-/volume1/docker/equipment-manager}"
 umask 077
-release_ref=${EQUIPMENT_UPDATE_REF:-a5830e85ccb0ba814dcb7c60932b37ce319e4e4e}
+release_ref=${EQUIPMENT_UPDATE_REF:-62e818d329ad3e2abf7a5e5ee1c39799af70f0d8}
 case "$release_ref" in *[!a-f0-9]*|'') echo '停止：更新版本必須是完整提交 SHA'; exit 1;; esac
 if test "${#release_ref}" -ne 40; then echo '停止：更新版本必須是完整提交 SHA'; exit 1; fi
 # 庫存系統（Apps Script）網址只存在 NAS 的 inventory.env，不進 GitHub。執行時帶 EQUIPMENT_INVENTORY_URL 可設定或更換；沒帶就沿用原檔。
