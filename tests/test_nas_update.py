@@ -3,7 +3,7 @@ from pathlib import Path
 import os, subprocess, tempfile, unittest
 ROOT = Path(__file__).resolve().parents[1]
 class UpdaterTest(unittest.TestCase):
- def run_case(self, fail=False, keys=True):
+ def run_case(self, fail=False, keys=True, inventory=None):
   temp=tempfile.TemporaryDirectory();self.addCleanup(temp.cleanup)
   home=Path(temp.name);project=home/'project';project.mkdir();binpath=home/'bin';binpath.mkdir()
   (project/'server').mkdir();(project/'server/server.js').write_text('old server')
@@ -48,8 +48,10 @@ sys.exit(1)
   for name in ['curl','docker']:
    f=binpath/name;f.write_text(fake);f.chmod(0o755)
   env={**os.environ,'EQUIPMENT_PROJECT_DIR':str(project),'SOURCE_ROOT':str(ROOT),'FAKE_LOG':str(home/'events'),'FAIL_DOWNLOAD':str(int(fail)),'LIVE_KEYS':str(int(keys))}
+  env.pop('EQUIPMENT_INVENTORY_URL',None)
+  if inventory is not None:env['EQUIPMENT_INVENTORY_URL']=inventory
   result=subprocess.run(['sh',str(project/'run.sh')],env=env,capture_output=True,text=True)
-  events=(home/'events').read_text()
+  events=(home/'events').read_text() if (home/'events').exists() else ''
   self.assertEqual((project/'docker-compose.yml').read_text(),compose)
   self.assertEqual((project/'.env').read_text(),'DATABASE_PASSWORD=original-secret\n')
   self.assertEqual((project/'data/do-not-touch').read_text(),'actual data')
@@ -76,4 +78,19 @@ sys.exit(1)
   self.assertEqual(result.returncode,0,result.stdout+result.stderr)
   self.assertIn('generate-keys',events)
   self.assertIn('VAPID_PRIVATE_KEY=new-private',(project/'equipment-push.env').read_text())
+ def test_inventory_url_is_stored_on_nas_only(self):
+  url='https://script.google.com/macros/s/AKfyTEST_secret-123/exec'
+  result,events,project=self.run_case(inventory=url)
+  self.assertEqual(result.returncode,0,result.stdout+result.stderr)
+  self.assertEqual((project/'inventory.env').read_text(),'INVENTORY_STOCK_URL='+url+'?api=stock\n')
+  self.assertNotIn('AKfyTEST',result.stdout+result.stderr)
+  self.assertIn('INVENTORY_STOCK_URL',(project/'docker-compose.update.yml').read_text())
+  again,_,project2=self.run_case()
+  self.assertEqual(again.returncode,0,again.stdout+again.stderr)
+  self.assertFalse((project2/'inventory.env').exists())
+ def test_rejects_non_apps_script_inventory_url(self):
+  result,events,project=self.run_case(inventory='https://evil.example/exec')
+  self.assertNotEqual(result.returncode,0)
+  self.assertNotIn('compose ',events)
+  self.assertFalse((project/'inventory.env').exists())
 if __name__=='__main__':unittest.main()
