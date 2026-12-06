@@ -37,7 +37,7 @@ sh update-system.sh
 
 執行日誌：`update-system.log`。成功時會印出健康檢查及「更新完成」。資料庫／舊程式備份位於 `backups/update-日期時間/`。請勿將私密設定檔或備份上傳 GitHub，不要執行 `docker compose down -v`。
 
-健康檢查：`https://fileserver.tailbb066f.ts.net:8443/api/health` 應包含 `deviceWriteVersion:1`、`repairVersion:1`、`partsVersion:1`（零件備品）。`reminders.enabled:true` 代表 NAS 提醒工作已啟用，仍需組長的有效訂閱才能收到通知。GitHub 更新不會自動更新 NAS。
+健康檢查：`https://fileserver.tailbb066f.ts.net:8443/api/health` 應包含 `deviceWriteVersion:1`、`repairVersion:1`。零件備品是否啟用，請看設備看板的「零件備品」區塊是否不再顯示「NAS 尚未更新零件備品服務」。`reminders.enabled:true` 代表 NAS 提醒工作已啟用，仍需組長的有效訂閱才能收到通知。GitHub 更新不會自動更新 NAS。
 
 ## 自動提醒
 
