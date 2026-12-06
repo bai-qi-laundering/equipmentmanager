@@ -1,6 +1,7 @@
 import express from 'express';
 import {deviceWriteAllowed} from './device-policy.mjs';
 import {startReminderWorker} from './reminders.mjs';
+import {equipmentForMachine} from './inventory-map.mjs';
 import pg from 'pg';
 import webpush from 'web-push';
 import { randomBytes, createHash, timingSafeEqual, scryptSync } from 'node:crypto';
@@ -52,7 +53,7 @@ app.use((req, res, next) => {
 app.get('/api/health', async (_req, res) => {
   try {
     await pool.query('SELECT 1');
-    res.json({ ok: true, service: 'equipment-manager-api',photoVersion:1,inspectionVersion:1,pushVersion:1,deviceReadVersion:1,deviceWriteVersion:1,repairVersion:1,enrollmentEditVersion:1,inventoryVersion:1,inventory:{configured:!!inventoryUrl,ok:inventoryCache.ok},pushReady,reminders:reminderWorker?.status||{enabled:false} });
+    res.json({ ok: true, service: 'equipment-manager-api',photoVersion:1,inspectionVersion:1,pushVersion:1,deviceReadVersion:1,deviceWriteVersion:1,repairVersion:1,enrollmentEditVersion:1,inventoryVersion:2,inventory:{configured:!!inventoryUrl,ok:inventoryCache.ok},pushReady,reminders:reminderWorker?.status||{enabled:false} });
   } catch (error) {
     res.status(503).json({ ok: false, error: 'database_unavailable' });
   }
@@ -313,23 +314,34 @@ function cleanParts(items){
  }
  return out;
 }
-// 庫存系統（Apps Script ?api=stock）：料號＝庫存「物品編號」時，帶入目前剩餘庫存量（inventoryStock）。
+// 庫存系統（Apps Script ?api=stock）：依「使用機器」把零件整份帶到對應設備（inventoryItems，見 inventory-map.mjs），
+// 庫存量共用同一個物品編號的數字。手動零件的料號＝物品編號時也帶入 inventoryStock。
 // 網址只放 NAS 的 inventory.env，不進 GitHub。取得失敗時沿用上一次成功的資料，不影響零件清單讀取。
 const inventoryUrl=String(process.env.INVENTORY_STOCK_URL||'').trim();
 const INVENTORY_TTL_MS=60_000,INVENTORY_TIMEOUT_MS=15_000;
-let inventoryCache={items:null,fetchedAt:0,ok:false},inventoryPending=null;
+let inventoryCache={items:null,byEquipment:null,fetchedAt:0,ok:false},inventoryPending=null;
+const invText=(v,max)=>String(v??'').trim().slice(0,max);
 async function fetchInventory(){
  const r=await fetch(inventoryUrl,{redirect:'follow',signal:AbortSignal.timeout(INVENTORY_TIMEOUT_MS)});
  if(!r.ok)throw Error('HTTP '+r.status);
  const d=await r.json();
  if(d?.ok!==true||d.inventoryVersion!==1||!d.items||typeof d.items!=='object')throw Error('bad_inventory');
- const items=new Map();
- for(const [code,v]of Object.entries(d.items)){const n=Number(v?.remaining);if(code.trim()&&Number.isFinite(n))items.set(code.trim().toLowerCase(),n);}
- return items;
+ const items=new Map(),byEquipment=new Map();
+ for(const [key,v]of Object.entries(d.items)){
+  const n=Number(v?.remaining),code=invText(v?.code||key,64);
+  if(!code||!Number.isFinite(n))continue;
+  const safe=Number(v?.safeQty);
+  const part={partNo:code,name:invText(v?.name,100)||code,inventoryStock:n,location:invText(v?.location,100),safeQty:v?.safeQty!=null&&Number.isFinite(safe)?safe:null,machine:invText(v?.machine,100)};
+  items.set(code.toLowerCase(),part);
+  for(const id of equipmentForMachine(part.machine)){if(!byEquipment.has(id))byEquipment.set(id,[]);byEquipment.get(id).push(part);}
+ }
+ const order=new Intl.Collator('zh-TW',{numeric:true});
+ for(const list of byEquipment.values())list.sort((a,b)=>order.compare(a.partNo,b.partNo));
+ return {items,byEquipment};
 }
 function refreshInventory(){
  inventoryPending??=fetchInventory()
-  .then(items=>{inventoryCache={items,fetchedAt:Date.now(),ok:true};})
+  .then(({items,byEquipment})=>{inventoryCache={items,byEquipment,fetchedAt:Date.now(),ok:true};})
   .catch(e=>{console.warn('inventory fetch failed:',String(e?.message||e));inventoryCache={...inventoryCache,fetchedAt:Date.now(),ok:false};})
   .finally(()=>{inventoryPending=null;});
  return inventoryPending;
@@ -341,13 +353,14 @@ async function inventoryStock(){
 }
 function withInventory(items,inv){
  if(!inv?.items||!Array.isArray(items))return items;
- return items.map(p=>{const k=String(p?.partNo||'').trim().toLowerCase();return k&&inv.items.has(k)?{...p,inventoryStock:inv.items.get(k)}:p;});
+ return items.map(p=>{const k=String(p?.partNo||'').trim().toLowerCase();return k&&inv.items.has(k)?{...p,inventoryStock:inv.items.get(k).inventoryStock}:p;});
 }
 const loadParts=async(_req,res)=>{
  try{const {rows}=await pool.query('SELECT equipment_id,items,revision FROM equipment_parts ORDER BY equipment_id');
-  const inv=await inventoryStock();
-  res.json({partsVersion:1,parts:Object.fromEntries(rows.map(r=>[r.equipment_id,{items:withInventory(r.items,inv),revision:Number(r.revision)}])),
-   inventory:inv?{linked:!!inv.items,ok:inv.ok,fetchedAt:inv.fetchedAt?new Date(inv.fetchedAt).toISOString():null}:null});
+  const inv=await inventoryStock(),parts={};
+  for(const r of rows)parts[r.equipment_id]={items:withInventory(r.items,inv),revision:Number(r.revision)};
+  if(inv?.byEquipment)for(const [id,list]of inv.byEquipment){parts[id]??={items:[],revision:0};parts[id].inventoryItems=list;}
+  res.json({partsVersion:1,parts,inventory:inv?{linked:!!inv.items,ok:inv.ok,fetchedAt:inv.fetchedAt?new Date(inv.fetchedAt).toISOString():null}:null});
  }catch{res.status(500).json({error:'parts_load_failed'});}
 };
 const saveParts=async(req,res)=>{

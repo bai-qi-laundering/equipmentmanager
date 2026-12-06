@@ -14,7 +14,7 @@ const query=async(sql,args)=>{const result=await db.query(sql,args);for(const ro
 class Pool{query=query;async connect(){return {query,release(){}};}}
 mock.module('pg',{defaultExport:{Pool}});
 // 假的庫存系統（Apps Script ?api=stock）
-const inventoryStub=createServer((_req,res)=>{res.setHeader('Content-Type','application/json');res.end(JSON.stringify({ok:true,inventoryVersion:1,items:{'blt-52':{code:'BLT-52',name:'皮帶',remaining:-2},'6205':{code:'6205',name:'軸承',remaining:3}}}));}).listen(0,'127.0.0.1');
+const inventoryStub=createServer((_req,res)=>{res.setHeader('Content-Type','application/json');res.end(JSON.stringify({ok:true,inventoryVersion:1,items:{'blt-52':{code:'BLT-52',name:'皮帶',remaining:-2,machine:'洗衣機 NEO-100',location:'二樓貨架',safeQty:1},'6205':{code:'6205',name:'軸承',remaining:3,machine:'電料'},'a-1':{code:'A-1',name:'時歸皮帶',remaining:3,machine:'撐開機ES3'}}}));}).listen(0,'127.0.0.1');
 await once(inventoryStub,'listening');
 process.env.INVENTORY_STOCK_URL='http://127.0.0.1:'+inventoryStub.address().port+'/exec?api=stock';
 process.env.NODE_ENV='test';process.env.PUSH_ADMIN_TOKEN='a'.repeat(64);
@@ -180,5 +180,10 @@ test('parts carry inventory stock matched by part number without changing saved 
  assert.equal(bearing.inventoryStock,3);
  assert.equal('inventoryStock' in screw,false);assert.equal(screw.stock,4);
  const health=await (await fetch(base+'/api/health')).json();
- assert.equal(health.inventoryVersion,1);assert.equal(health.inventory.configured,true);
+ assert.equal(health.inventoryVersion,2);assert.equal(health.inventory.configured,true);
+ // 依使用機器整份帶入：同機型每台都有同一筆，庫存共用
+ assert.deepEqual(all.parts['VERT-01'].inventoryItems.map(p=>[p.partNo,p.inventoryStock,p.location,p.safeQty]),[['BLT-52',-2,'二樓貨架',1]]);
+ assert.deepEqual(all.parts['WASH-EXTRA-01'],{items:[],revision:0,inventoryItems:all.parts['VERT-01'].inventoryItems});
+ assert.equal(all.parts['IRT-01'].inventoryItems[0].partNo,'A-1');
+ assert.equal(Object.values(all.parts).some(v=>v.inventoryItems?.some(p=>p.partNo==='6205')),false);
 });

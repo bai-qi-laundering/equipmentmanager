@@ -19,7 +19,7 @@ if ! mkdir "$lock"; then echo '停止：已有更新執行中，請確認原任�
 stage=$(mktemp -d .equipment-update.XXXXXX)
 trap 'rm -rf "$stage"; rmdir "$lock" 2>/dev/null || true' EXIT
 base_url="https://raw.githubusercontent.com/bai-qi-laundering/equipmentmanager/$release_ref"
-files='server/Dockerfile server/package.json server/package-lock.json server/server.js server/device-policy.mjs server/inspection-rules.mjs server/reminders.mjs public-gateway.mjs backup-nas.sh'
+files='server/Dockerfile server/package.json server/package-lock.json server/server.js server/device-policy.mjs server/inspection-rules.mjs server/reminders.mjs server/inventory-map.mjs public-gateway.mjs backup-nas.sh'
 echo "下載更新版本：$release_ref"
 for file in $files; do
  mkdir -p "$stage/$(dirname "$file")"
@@ -38,7 +38,7 @@ compose(){
  else docker-compose -p "$project" "$@"; fi
 }
 # Validate downloaded text with the already running Node container before replacing anything.
-for file in server/server.js server/device-policy.mjs server/inspection-rules.mjs server/reminders.mjs public-gateway.mjs; do
+for file in server/server.js server/device-policy.mjs server/inspection-rules.mjs server/reminders.mjs server/inventory-map.mjs public-gateway.mjs; do
  docker exec -i equipment-api node --input-type=module --check < "$stage/$file"
 done
 for file in server/package.json server/package-lock.json; do

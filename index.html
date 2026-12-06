@@ -217,7 +217,7 @@ body.panel-open .equipment-tools{display:none}
 <button id="inspectionEntry">✓ 查檢清單</button><section id="inspectionOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="inspectionTitle"><header class="ins-header"><button id="inspectionBack">返回地圖</button><h2 id="inspectionTitle">設備查檢清單</h2><button id="inspectionSettingsBtn">設定／備份</button></header><div class="ins-sync"><span id="inspectionSyncStatus">正在連接 NAS…</span> <button id="inspectionSyncBtn" type="button">同步 NAS</button> <button id="inspectionConflictBtn" type="button" hidden>處理版本衝突</button></div><main id="inspectionContent"></main><footer id="inspectionSaveBar" hidden><b id="inspectionProgress">已查檢 0 項</b><button id="inspectionSubmit" class="ins-primary">確認送出查檢</button></footer></section>
 <section id="categoryDrawer" hidden role="dialog" aria-labelledby="categoryTitle"><header><h2 id="categoryTitle">設備清單</h2><button id="categoryClose" aria-label="關閉設備清單">×</button></header><div id="categoryRows"></div></section>
 <dialog id="photoViewer" aria-labelledby="photoViewerTitle"><header><b id="photoViewerTitle">查檢照片</b><button id="photoViewerClose" type="button">關閉 ×</button></header><p id="photoViewerState" role="status"></p><img id="photoViewerImage" alt="查檢照片大圖"></dialog>
-<dialog id="partsDialog" aria-labelledby="partsTitle"><form id="partsForm" novalidate><header><div><b id="partsTitle">零件備品</b><small id="partsSub"></small></div><button type="button" id="partsCancelX" aria-label="關閉零件備品">×</button></header><p class="parts-hint">看板只顯示「名稱＋庫存量」，點名稱才會展開料號、規格、供應商、存放位置。料號填庫存系統的「物品編號」（例如 A-1），庫存量就會由庫存系統自動帶入。</p><div id="partsRows"></div><div class="parts-tools"><button type="button" id="partsAdd">＋ 新增零件</button><span class="parts-gap"></span><button type="button" id="partsExport">匯出全部設備 CSV</button><label class="parts-import">匯入 CSV<input type="file" id="partsImport" accept=".csv,text/csv"></label></div><p id="partsStatus" role="status"></p><footer><button type="button" id="partsCancel">取消</button><button type="submit" id="partsSave" class="parts-primary">儲存到 NAS</button></footer></form></dialog>
+<dialog id="partsDialog" aria-labelledby="partsTitle"><form id="partsForm" novalidate><header><div><b id="partsTitle">零件備品</b><small id="partsSub"></small></div><button type="button" id="partsCancelX" aria-label="關閉零件備品">×</button></header><p class="parts-hint">看板只顯示「名稱＋庫存量」，點名稱才會展開料號、規格、供應商、存放位置。料號填庫存系統的「物品編號」（例如 A-1），庫存量就會由庫存系統自動帶入。</p><p class="parts-hint" id="partsInvNote"></p><div id="partsRows"></div><div class="parts-tools"><button type="button" id="partsAdd">＋ 新增零件</button><span class="parts-gap"></span><button type="button" id="partsExport">匯出全部設備 CSV</button><label class="parts-import">匯入 CSV<input type="file" id="partsImport" accept=".csv,text/csv"></label></div><p id="partsStatus" role="status"></p><footer><button type="button" id="partsCancel">取消</button><button type="submit" id="partsSave" class="parts-primary">儲存到 NAS</button></footer></form></dialog>
 <script src="./vendor/three-0.128.0.min.js" defer></script>
 <script src="./vendor/OrbitControls-0.128.0.js" defer></script>
 <script type="module">
@@ -630,13 +630,21 @@ function machineSummary(m){let due=machineTasks(m).map(t=>taskDue(m,t)).filter(B
 let inspectionView='list',inspectionMachineId='',inspectionFilter='due',inspectionQuery='',inspectionPeriod='due',inspectionFocus=null;
 const inspectEl=document.getElementById('inspectionOverlay'),inspectContent=document.getElementById('inspectionContent');
 const I=escapeInspection;
-// ---------- 零件備品：每台設備一份清單，存在 NAS；料號＝庫存系統物品編號時，NAS 帶入 inventoryStock ----------
+// ---------- 零件備品：手動清單存在 NAS；NAS 另依庫存系統「使用機器」帶入 inventoryItems，料號相同時合併 ----------
 const PARTS_KEY='factoryPartsV1',PARTS_EXCLUDED_KINDS=new Set(['toilet','office']);
 const PART_FIELDS=[['name','名稱',100],['stock','庫存量',0,'number'],['unit','單位',20],['partNo','料號',64],['spec','規格',200],['qty','每台用量',0,'number'],['supplier','供應商',100],['location','存放位置',100],['notes','備註',500]];
 let partsData=(()=>{try{const v=JSON.parse(localStorage.getItem(PARTS_KEY)||'{}');return v&&typeof v==='object'?v:{};}catch{return {};}})();
 let partsServerReady=null,partsEditRoot=null,partsBusy=false;
 function partsApplies(root){return !!root&&!PARTS_EXCLUDED_KINDS.has(root.userData.kind);}
 function partsOf(id){return partsData[String(id)]?.items||[];}
+function inventoryPartsOf(id){return partsData[String(id)]?.inventoryItems||[];}
+// 看板顯示：庫存系統帶入的零件在前（同料號的手動資料合併進去），其餘手動零件在後
+function partsView(id){
+ const manual=partsOf(id),byNo=new Map(manual.filter(p=>p.partNo).map(p=>[String(p.partNo).trim().toLowerCase(),p])),used=new Set();
+ const fromInv=inventoryPartsOf(id).map(q=>{const m=byNo.get(String(q.partNo).toLowerCase());if(m)used.add(m.id);
+  return {...(m||{}),id:m?.id||'inv:'+q.partNo,name:m?.name||q.name,partNo:q.partNo,inventoryStock:q.inventoryStock,safeQty:q.safeQty,location:m?.location||q.location,machine:q.machine,fromInventory:true};});
+ return fromInv.concat(manual.filter(p=>!used.has(p.id)));
+}
 function partNum(v){return Number(v).toLocaleString('zh-TW',{maximumFractionDigits:2});}
 async function loadParts(){
  try{
@@ -649,13 +657,13 @@ async function loadParts(){
  finally{refreshEquipDash();}
 }
 function dashParts(root){
- const items=partsOf(root.userData.id);
+ const items=partsView(root.userData.id);
  const manage=canManage()?`<button type="button" class="dash-mini" id="dashPartsEdit">${items.length?'✎ 管理':'＋ 新增'}</button>`:'';
  const rows=items.map(p=>{
   const linked=typeof p.inventoryStock==='number'&&Number.isFinite(p.inventoryStock),qtyNow=linked?p.inventoryStock:p.stock;
   const unit=p.unit?' '+p.unit:'',stock=qtyNow==null?'未填':partNum(qtyNow)+unit;
-  const det=[['庫存來源',linked?'庫存系統（料號 '+p.partNo+'）':p.partNo?'手動填寫（庫存系統查無此料號）':'手動填寫'],['料號',p.partNo],['規格',p.spec],['每台用量',p.qty==null?'':partNum(p.qty)+unit],['供應商',p.supplier],['存放位置',p.location],['備註',p.notes]].filter(([,v])=>v);
-  return `<li><details><summary><span>${I(p.name)}</span><b data-state="${qtyNow==null?'none':qtyNow<=0?'out':''}"${linked?' data-source="inventory" title="由庫存系統帶入"':''}>庫存量 ${I(stock)}</b></summary><dl>${det.map(([k,v])=>`<div><dt>${k}</dt><dd>${I(v)}</dd></div>`).join('')||'<div><dd class="muted">尚未填寫料號、供應商、存放位置</dd></div>'}</dl></details></li>`;
+  const det=[['來源',p.fromInventory?'庫存系統（使用機器 '+p.machine+'）':linked?'手動新增，庫存量由庫存系統帶入':p.partNo?'手動填寫（庫存系統查無此料號）':'手動填寫'],['料號',p.partNo],['安全庫存',p.safeQty?partNum(p.safeQty)+unit:''],['規格',p.spec],['每台用量',p.qty==null?'':partNum(p.qty)+unit],['供應商',p.supplier],['存放位置',p.location],['備註',p.notes]].filter(([,v])=>v);
+  return `<li><details><summary><span>${I(p.name)}${p.partNo?` <small class="dash-part-no">${I(p.partNo)}</small>`:''}</span><b data-state="${qtyNow==null?'none':qtyNow<=0?'out':p.safeQty&&qtyNow<=p.safeQty?'low':''}"${linked?' data-source="inventory" title="由庫存系統帶入"':''}>庫存量 ${I(stock)}</b></summary><dl>${det.map(([k,v])=>`<div><dt>${k}</dt><dd>${I(v)}</dd></div>`).join('')||'<div><dd class="muted">尚未填寫料號、供應商、存放位置</dd></div>'}</dl></details></li>`;
  }).join('');
  const note=partsServerReady===false?'<p class="dash-parts-note">NAS 尚未更新零件備品服務，請先執行系統更新</p>':'';
  return `<section class="dash-card dash-parts"><h3>零件備品 <small>${items.length} 項</small>${manage}</h3>${items.length?`<ul>${rows}</ul>`:'<p class="muted dash-parts-empty">尚未建立零件清單</p>'}${note}</section>`;
@@ -697,6 +705,8 @@ function openPartsEditor(root){
  document.getElementById('partsTitle').textContent='零件備品 · '+root.userData.name;
  document.getElementById('partsSub').textContent=root.userData.id;
  renderPartsRows(partsOf(root.userData.id));
+ const invCount=inventoryPartsOf(root.userData.id).length;
+ document.getElementById('partsInvNote').textContent=invCount?`另有 ${invCount} 項零件由庫存系統依「使用機器」自動帶入，看板直接顯示，不必在這裡新增；要改品名、庫存量請到庫存系統。要替帶入的零件補規格、供應商、每台用量，在這裡新增一筆「料號」相同的零件即可。`:'';
  setPartsStatus(partsServerReady===false?'NAS 尚未更新零件備品服務，儲存前請先執行系統更新':'','');
  document.getElementById('partsDialog').showModal();
 }
@@ -704,12 +714,12 @@ async function putParts(id,items){
  const expectedRevision=Number(partsData[id]?.revision)||0;
  const r=await apiFetch(API_BASE+'/api/parts/'+encodeURIComponent(id),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({items,expectedRevision})});
  const d=await r.json().catch(()=>({}));
- if(r.status===409){partsData[id]={items:d.items||[],revision:Number(d.revision)||0};localStorage.setItem(PARTS_KEY,JSON.stringify(partsData));const e=Error('conflict');e.conflict=true;throw e;}
+ if(r.status===409){partsData[id]={...partsData[id],items:d.items||[],revision:Number(d.revision)||0};localStorage.setItem(PARTS_KEY,JSON.stringify(partsData));const e=Error('conflict');e.conflict=true;throw e;}
  if(r.status===404)throw Error(d.error==='equipment_not_found'?'NAS 找不到這台設備':'NAS 尚未更新零件備品服務，請先執行系統更新');
  if(!r.ok||!d.ok)throw Error('儲存失敗 HTTP '+r.status);
  const invByNo=new Map((partsData[id]?.items||[]).filter(p=>typeof p.inventoryStock==='number'&&p.partNo).map(p=>[String(p.partNo).trim().toLowerCase(),p.inventoryStock]));
  const saved=d.items.map(p=>{const k=String(p.partNo||'').trim().toLowerCase();return invByNo.has(k)?{...p,inventoryStock:invByNo.get(k)}:p;});
- partsData[id]={items:saved,revision:d.revision};partsServerReady=true;localStorage.setItem(PARTS_KEY,JSON.stringify(partsData));
+ partsData[id]={...partsData[id],items:saved,revision:d.revision};partsServerReady=true;localStorage.setItem(PARTS_KEY,JSON.stringify(partsData));
 }
 async function savePartsEditor(){
  if(partsBusy||!partsEditRoot)return;
@@ -2406,7 +2416,7 @@ body.layout-edit .equip-label{cursor:grab;touch-action:none}
 .dash-parts details[open] summary span::before{transform:rotate(90deg)}
 .dash-parts summary b{color:#67e8f9;font-variant-numeric:tabular-nums;white-space:nowrap}
 .dash-parts summary b[data-source="inventory"]::after{content:"庫存系統";margin-left:6px;padding:1px 5px;border-radius:4px;font-size:10px;font-weight:600;color:#bae6fd;background:rgba(14,165,233,.22)}.pf-inv{display:block;font-size:11px;color:#0369a1;font-weight:600}
-.dash-parts summary b[data-state="out"]{color:#fb7185}.dash-parts summary b[data-state="none"]{color:#64748b;font-weight:600}
+.dash-parts summary b[data-state="out"]{color:#fb7185}.dash-parts summary b[data-state="low"]{color:#fbbf24}.dash-part-no{color:#64748b;font-size:11px;font-weight:500;margin-left:4px}.dash-parts summary b[data-state="none"]{color:#64748b;font-weight:600}
 .dash-parts dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px;margin:0 0 8px;padding:8px 10px;border-radius:8px;background:rgba(8,30,52,.7)}
 .dash-parts dt{color:#94a3b8;font-size:11px}.dash-parts dd{margin:1px 0 0;color:#e2e8f0;font-size:13px;overflow-wrap:anywhere}
 .dash-parts-empty{margin:0;font-size:13px}.dash-parts-note{margin:8px 0 0;color:#fbbf24;font-size:12px}
