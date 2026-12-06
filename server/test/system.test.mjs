@@ -123,7 +123,7 @@ test('re-registering the same push endpoint revokes the old editor token',async(
 });
 
 test('gateway forwards device tokens only to scoped endpoints; rejects layout and repairs',async()=>{
- const port=api.address().port+1;
+ const probe=createServer().listen(0,'127.0.0.1');await once(probe,'listening');const port=probe.address().port;await new Promise(r=>probe.close(r));
  gateway=spawn(process.execPath,['../public-gateway.mjs'],{cwd:new URL('..',import.meta.url),env:{...process.env,API_ACCESS_KEYS:key,API_HOST:'127.0.0.1',API_PORT:String(api.address().port),GATEWAY_PORT:String(port)},stdio:'pipe'});
  let started=false;const root='http://127.0.0.1:'+port;
  for(let i=0;i<40;i++){try{const r=await fetch(root+'/api/health');if(r.ok){started=true;break;}}catch{}await new Promise(r=>setTimeout(r,50));}assert.equal(started,true);
