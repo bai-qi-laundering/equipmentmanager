@@ -1124,7 +1124,7 @@ function renderEquipDash(){
  const info=[['設備編號',m.id],['類型',m.type||'—'],['廠商',m.vendor||'未填寫'],['位置',m.level||'一樓'],['啟用日期',m.commissionedDate||'未設定'],['使用年資',/^已使用/.test(age)?age.replace('已使用 ',''):'—']];
  el.querySelector('#dashName').textContent=m.name;
  el.querySelector('#dashKind').textContent=(m.type||'設備')+' · '+m.id;
- el.querySelector('#dashBody').innerHTML=`
+ const html=`
  <section class="dash-hero" data-status="${d.visual.key}">
   <div class="dash-chips">
    <div class="dash-chip" data-status="${d.visual.key}"><span>目前狀態</span><b><i></i>${I(d.visual.label)}</b></div>
@@ -1148,10 +1148,22 @@ function renderEquipDash(){
     <li><i>🔧</i><span>維修紀錄</span><b>${d.repairs.length} 筆</b></li>
     <li><i>$</i><span>維修金額合計</span><b>NT$ ${d.cost.toLocaleString('zh-TW',{maximumFractionDigits:0})}</b></li>
    </ul></div></section>`;
+ // 每 15 秒的 NAS 刷新會呼叫這裡；內容沒變就不動畫面，避免看板一直閃。內容有變時保留展開的零件與捲動位置。
+ const body=el.querySelector('#dashBody'),key=String(root.userData.id);
+ if(body.dataset.dashKey===key&&body._dashHtml===html)return;
+ const sameRoot=body.dataset.dashKey===key;
+ const openParts=sameRoot?new Set([...body.querySelectorAll('.dash-parts details[open] summary span')].map(x=>x.textContent)):new Set();
+ const scrolls=sameRoot?[el.scrollTop,body.scrollTop,body.querySelector('.dash-parts ul')?.scrollTop||0]:null;
+ body.innerHTML=html;body._dashHtml=html;body.dataset.dashKey=key;
+ if(sameRoot){
+  for(const d of body.querySelectorAll('.dash-parts details'))if(openParts.has(d.querySelector('summary span')?.textContent))d.open=true;
+  el.scrollTop=scrolls[0];body.scrollTop=scrolls[1];const ul=body.querySelector('.dash-parts ul');if(ul)ul.scrollTop=scrolls[2];
+ }
  el.querySelector('#dashInspect').onclick=()=>{closeEquipDash(true);openInspection(root.userData.id);};
  el.querySelector('#dashEdit').onclick=()=>{closeEquipDash(true);openPanel(root);};
  const partsBtn=el.querySelector('#dashPartsEdit');if(partsBtn)partsBtn.onclick=()=>openPartsEditor(root);
 }
+let dashEnterTimer=0;
 function tickDashClock(){
  const el=document.getElementById('dashClock');
  if(el)el.textContent=new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date());
@@ -1165,7 +1177,7 @@ function openEquipDash(root){
  clearTimeout(dashHideTimer);el.classList.remove('closing');
  const wasOpen=!el.hidden;
  el.hidden=false;document.body.classList.add('dash-open');
- if(!wasOpen){el.classList.remove('entering');void el.offsetWidth;el.classList.add('entering');}
+ if(!wasOpen){el.classList.remove('entering');void el.offsetWidth;el.classList.add('entering');clearTimeout(dashEnterTimer);dashEnterTimer=setTimeout(()=>el.classList.remove('entering'),900);}
  requestAnimationFrame(()=>{if(typeof onFactoryResize==='function')onFactoryResize();});
  tickDashClock();clearInterval(dashClock);dashClock=setInterval(tickDashClock,15000);
  el.querySelector('#dashClose')?.focus({preventScroll:true});
