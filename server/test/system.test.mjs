@@ -5,6 +5,7 @@ import {readFile} from 'node:fs/promises';
 import {createHash, randomUUID} from 'node:crypto';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
+import {createServer} from 'node:http';
 import {startReminderWorker, taipeiClock, dueMachines} from '../reminders.mjs';
 import {addMonths,taskDue,machineTasks} from '../inspection-rules.mjs';
 const db=new PGlite();
@@ -12,6 +13,10 @@ await db.exec(await readFile(new URL('../../db/init.sql',import.meta.url),'utf8'
 const query=async(sql,args)=>{const result=await db.query(sql,args);for(const row of result.rows)for(const [k,v]of Object.entries(row))if(v instanceof Uint8Array)row[k]=Buffer.from(v);return {...result,rowCount:result.rows.length||result.affectedRows||0};};
 class Pool{query=query;async connect(){return {query,release(){}};}}
 mock.module('pg',{defaultExport:{Pool}});
+// 假的庫存系統（Apps Script ?api=stock）
+const inventoryStub=createServer((_req,res)=>{res.setHeader('Content-Type','application/json');res.end(JSON.stringify({ok:true,inventoryVersion:1,items:{'blt-52':{code:'BLT-52',name:'皮帶',remaining:-2,machine:'洗衣機 NEO-100',location:'二樓貨架',safeQty:1},'6205':{code:'6205',name:'軸承',remaining:3,machine:'電料'},'a-1':{code:'A-1',name:'時歸皮帶',remaining:3,machine:'撐開機ES3'}}}));}).listen(0,'127.0.0.1');
+await once(inventoryStub,'listening');
+process.env.INVENTORY_STOCK_URL='http://127.0.0.1:'+inventoryStub.address().port+'/exec?api=stock';
 process.env.NODE_ENV='test';process.env.PUSH_ADMIN_TOKEN='a'.repeat(64);
 const {app,ready,migrateLegacyRepairs}=await import('../server.js');
 await ready;
@@ -25,7 +30,7 @@ const today=taipeiClock().date;
 function record(){return {id:randomUUID(),machineId:'VERT-01',machineName:'直式洗衣機 #8',date:today,operator:'測試人員',createdAt:new Date().toISOString(),items:[{taskId:'CUSTOM-CLEAN',item:'機台清潔',period:'custom',cleaning:true,result:'normal',photos:[]}]};}
 async function call(path,body,token=device,method='POST',root=base){const r=await fetch(root+path,{method,headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:body===undefined?undefined:JSON.stringify(body)});return {status:r.status,body:await r.json()};}
 let gateway;
-after(async()=>{gateway?.kill();await new Promise(resolve=>api.close(resolve));await db.close();});
+after(async()=>{gateway?.kill();inventoryStub.close();await new Promise(resolve=>api.close(resolve));await db.close();});
 
 test('device writes are authenticated, append-only and retry-safe',async()=>{
  const data=record(),c={inspectionVersion:1,kind:'record',id:data.id,data,expectedRevision:null};
@@ -162,4 +167,23 @@ test('parts list validates, versions and rejects stale writes',async()=>{
  assert.equal(stale.status,409);assert.equal(stale.body.revision,rev+1);
  const all=(await call('/api/parts',undefined,key,'GET')).body;
  assert.equal(all.partsVersion,1);assert.equal(all.parts['VERT-01'].items[0].location,'倉庫 A-2');
+});
+
+test('parts carry inventory stock matched by part number without changing saved stock',async()=>{
+ const rev=(await call('/api/parts',undefined,key,'GET')).body.parts['VERT-01']?.revision||0;
+ const saved=await call('/api/parts/VERT-01',{items:[{id:'i1',name:'皮帶',partNo:' blt-52 ',stock:1,inventoryStock:-2},{id:'i2',name:'軸承',partNo:'6205',stock:null},{id:'i3',name:'螺絲',partNo:'NONE-1',stock:4}],expectedRevision:rev},key,'PUT');
+ assert.equal(saved.status,200);assert.equal('inventoryStock' in saved.body.items[0],false);
+ const all=(await call('/api/parts',undefined,key,'GET')).body;
+ assert.equal(all.inventory.linked,true);assert.equal(all.inventory.ok,true);
+ const [belt,bearing,screw]=all.parts['VERT-01'].items;
+ assert.equal(belt.inventoryStock,-2);assert.equal(belt.stock,1);
+ assert.equal(bearing.inventoryStock,3);
+ assert.equal('inventoryStock' in screw,false);assert.equal(screw.stock,4);
+ const health=await (await fetch(base+'/api/health')).json();
+ assert.equal(health.inventoryVersion,2);assert.equal(health.inventory.configured,true);
+ // 依使用機器整份帶入：同機型每台都有同一筆，庫存共用
+ assert.deepEqual(all.parts['VERT-01'].inventoryItems.map(p=>[p.partNo,p.inventoryStock,p.location,p.safeQty]),[['BLT-52',-2,'二樓貨架',1]]);
+ assert.deepEqual(all.parts['WASH-EXTRA-01'],{items:[],revision:0,inventoryItems:all.parts['VERT-01'].inventoryItems});
+ assert.equal(all.parts['IRT-01'].inventoryItems[0].partNo,'A-1');
+ assert.equal(Object.values(all.parts).some(v=>v.inventoryItems?.some(p=>p.partNo==='6205')),false);
 });

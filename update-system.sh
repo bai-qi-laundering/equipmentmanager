@@ -8,12 +8,18 @@ umask 077
 release_ref=${EQUIPMENT_UPDATE_REF:-a5830e85ccb0ba814dcb7c60932b37ce319e4e4e}
 case "$release_ref" in *[!a-f0-9]*|'') echo '停止：更新版本必須是完整提交 SHA'; exit 1;; esac
 if test "${#release_ref}" -ne 40; then echo '停止：更新版本必須是完整提交 SHA'; exit 1; fi
+# 庫存系統（Apps Script）網址只存在 NAS 的 inventory.env，不進 GitHub。執行時帶 EQUIPMENT_INVENTORY_URL 可設定或更換；沒帶就沿用原檔。
+inventory_new=${EQUIPMENT_INVENTORY_URL:-}
+if test -n "$inventory_new"; then
+ case "$inventory_new" in https://script.google.com/macros/s/*/exec) ;; *) echo '停止：EQUIPMENT_INVENTORY_URL 必須是 Apps Script 網頁應用程式的 /exec 網址'; exit 1;; esac
+ case "$inventory_new" in *[!A-Za-z0-9:/._-]*) echo '停止：EQUIPMENT_INVENTORY_URL 含有不允許的字元'; exit 1;; esac
+fi
 lock=.equipment-update.lock
 if ! mkdir "$lock"; then echo '停止：已有更新執行中，請確認原任務已結束'; exit 1; fi
 stage=$(mktemp -d .equipment-update.XXXXXX)
 trap 'rm -rf "$stage"; rmdir "$lock" 2>/dev/null || true' EXIT
 base_url="https://raw.githubusercontent.com/bai-qi-laundering/equipmentmanager/$release_ref"
-files='server/Dockerfile server/package.json server/package-lock.json server/server.js server/device-policy.mjs server/inspection-rules.mjs server/reminders.mjs public-gateway.mjs backup-nas.sh'
+files='server/Dockerfile server/package.json server/package-lock.json server/server.js server/device-policy.mjs server/inspection-rules.mjs server/reminders.mjs server/inventory-map.mjs public-gateway.mjs backup-nas.sh'
 echo "下載更新版本：$release_ref"
 for file in $files; do
  mkdir -p "$stage/$(dirname "$file")"
@@ -32,7 +38,7 @@ compose(){
  else docker-compose -p "$project" "$@"; fi
 }
 # Validate downloaded text with the already running Node container before replacing anything.
-for file in server/server.js server/device-policy.mjs server/inspection-rules.mjs server/reminders.mjs public-gateway.mjs; do
+for file in server/server.js server/device-policy.mjs server/inspection-rules.mjs server/reminders.mjs server/inventory-map.mjs public-gateway.mjs; do
  docker exec -i equipment-api node --input-type=module --check < "$stage/$file"
 done
 for file in server/package.json server/package-lock.json; do
@@ -45,7 +51,7 @@ echo '備份完整資料庫（含照片）…'
 docker exec equipment-db sh -c 'exec pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > "$backup_dir/database.dump.partial"
 test -s "$backup_dir/database.dump.partial"
 mv "$backup_dir/database.dump.partial" "$backup_dir/database.dump"
-for file in $files docker-compose.yml docker-compose.public.yml docker-compose.update.yml .env public-api.env equipment-push.env; do
+for file in $files docker-compose.yml docker-compose.public.yml docker-compose.update.yml .env public-api.env equipment-push.env inventory.env; do
  if test -f "$file"; then mkdir -p "$backup_dir/$(dirname "$file")"; cp -p "$file" "$backup_dir/$file"; fi
 done
 # Recover working push keys from the running container, not just from .env.
@@ -72,12 +78,18 @@ subject=${subject:-mailto:equipment@baiqi.local}
 admin=$(value PUSH_ADMIN_TOKEN)
 if test -z "$admin" && test -f public-api.env; then admin=$(sed -n 's/^API_ACCESS_KEYS=//p' public-api.env | head -n 1 | cut -d, -f1); fi
 printf 'VAPID_PUBLIC_KEY=%s\nVAPID_PRIVATE_KEY=%s\nVAPID_SUBJECT=%s\nPUSH_ADMIN_TOKEN=%s\n' "$pub" "$priv" "$subject" "$admin" > "$stage/equipment-push.env"
+if test -n "$inventory_new"; then printf 'INVENTORY_STOCK_URL=%s?api=stock\n' "$inventory_new" > "$stage/inventory.env"; inventory_source="$stage/inventory.env"
+elif test -f inventory.env; then inventory_source=inventory.env; else inventory_source=; fi
+inventory_url=
+if test -n "$inventory_source"; then inventory_url=$(sed -n 's/^INVENTORY_STOCK_URL=//p' "$inventory_source" | head -n 1); fi
+if test -n "$inventory_url"; then echo '庫存系統連動：已設定（網址存於 inventory.env）'; else echo '庫存系統連動：未設定，零件庫存量維持手動填寫'; fi
 # Use scoped environment variables so .env/database settings remain untouched.
 EQUIPMENT_UPDATE_VAPID_PUBLIC_KEY=$pub
 EQUIPMENT_UPDATE_VAPID_PRIVATE_KEY=$priv
 EQUIPMENT_UPDATE_VAPID_SUBJECT=$subject
 EQUIPMENT_UPDATE_PUSH_ADMIN_TOKEN=$admin
-export EQUIPMENT_UPDATE_VAPID_PUBLIC_KEY EQUIPMENT_UPDATE_VAPID_PRIVATE_KEY EQUIPMENT_UPDATE_VAPID_SUBJECT EQUIPMENT_UPDATE_PUSH_ADMIN_TOKEN
+EQUIPMENT_UPDATE_INVENTORY_URL=$inventory_url
+export EQUIPMENT_UPDATE_VAPID_PUBLIC_KEY EQUIPMENT_UPDATE_VAPID_PRIVATE_KEY EQUIPMENT_UPDATE_VAPID_SUBJECT EQUIPMENT_UPDATE_PUSH_ADMIN_TOKEN EQUIPMENT_UPDATE_INVENTORY_URL
 cat > "$stage/docker-compose.update.yml" <<'YAML'
 services:
   api:
@@ -88,9 +100,11 @@ services:
       VAPID_PRIVATE_KEY: ${EQUIPMENT_UPDATE_VAPID_PRIVATE_KEY}
       VAPID_SUBJECT: ${EQUIPMENT_UPDATE_VAPID_SUBJECT}
       PUSH_ADMIN_TOKEN: ${EQUIPMENT_UPDATE_PUSH_ADMIN_TOKEN}
+      INVENTORY_STOCK_URL: ${EQUIPMENT_UPDATE_INVENTORY_URL}
 YAML
 for file in $files equipment-push.env docker-compose.update.yml; do mkdir -p "$(dirname "$file")"; mv "$stage/$file" "$file"; done
 if test -f "$stage/docker-compose.public.yml"; then mv "$stage/docker-compose.public.yml" docker-compose.public.yml; fi
+if test -f "$stage/inventory.env"; then mv "$stage/inventory.env" inventory.env; fi
 # Keep the database service running; do not reconcile or recreate it.
 if test -f public-api.env && test -f docker-compose.public.yml; then
  compose -f docker-compose.yml -f docker-compose.public.yml -f docker-compose.update.yml config --quiet
