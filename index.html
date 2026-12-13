@@ -2578,8 +2578,18 @@ body.dash-open #orbit3dPad,body.dash-open #inspectionEntry,body.dash-open #pushS
  .dash-title span,.dash-card h3,.dash-chip span,.dash-info span,.dash-cycle small,.dash-tasks li em,.dash-tasks li small,.dash-parts dt,.dash-part-no,.pf-inv{font-size:15px!important}
  .dash-card h3,.dash-chip b,.dash-info b,.dash-cycle-top,.dash-tasks li,.dash-donut li,.dash-sum li,.dash-parts summary,.dash-parts dd,.dash-total span,.dash-parts-empty{font-size:16px!important}
  .dash-actions button,.dash-card h3 .dash-mini{min-height:44px!important;font-size:16px!important}
- .dash-parts summary{min-height:44px;align-items:flex-start}
- .dash-parts summary b{white-space:normal;text-align:right}
+ .dash-parts h3{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;min-height:44px}
+ .dash-parts h3 .dash-mini{float:none!important;margin:0!important}
+ .dash-parts summary{min-height:44px;align-items:flex-start;flex-wrap:wrap;row-gap:2px;padding:10px 2px}
+ .dash-parts summary span{flex:1 1 100%;min-width:0}
+ .dash-parts summary b{white-space:normal;text-align:left}
+ .dash-parts summary b[data-source="inventory"]::after{font-size:13px!important;line-height:1.3;padding:2px 6px}
+ .dash-parts dl{grid-template-columns:1fr!important;gap:8px}
+ .dash-parts-note{font-size:15px!important;line-height:1.45}
+ #partsDialog header{align-items:flex-start}
+ #partsDialog header div{min-width:0;flex:1}
+ #partsDialog header b{display:block;line-height:1.35;overflow-wrap:anywhere}
+ #partsDialog header small{display:block;margin:2px 0 0!important;font-size:15px!important}
  .dash-chips{flex-wrap:wrap}
  .dash-donut{flex-wrap:wrap}
  body.inspection-open #pushSetupBtn,body.inspection-open #inspectionEntry,body.inspection-open .touch-help{display:none!important}
