@@ -274,7 +274,19 @@ function setEquipmentScale(){}function syncEquipmentTools(){}function syncQuickR
 function select(root){selected=root||null;groups.forEach(r=>{r.userData.hotspot.classList.toggle('selected',r===selected);r.userData.label3d?.classList.toggle('selected',r===selected);});if(root)openEquipDash(root);else{closePanel();closeEquipDash(true);}if(typeof kickFactoryRender==='function')kickFactoryRender();}
 function requestSceneRender(){applyFilters();groups.forEach(root=>{const el=root.userData.hotspot;el.setAttribute('aria-label',root.userData.name);const changed=root.userData.name!==root.userData.originalName;el.classList.toggle('renamed',changed);el.querySelector('.live-name').textContent=root.userData.name;});syncFactory3DScene();}
 function applyFilters(){const q=document.getElementById('search').value.trim().toLowerCase(),type=document.getElementById('filter').value;groups.forEach(r=>{r.visible=(!q||r.userData.name.toLowerCase().includes(q))&&(type==='全部設備'||r.userData.type===type);r.userData.hotspot.classList.toggle('dimmed',!r.visible);r.userData.hotspot.disabled=!r.visible;});}
-function applyView(){flatMap.style.transform=`translate(${view.x}px,${view.y}px) scale(${view.scale})`;flatMap.style.setProperty('--map-scale',view.scale);}
+function applyView(){flatMap.style.transform=`translate(${view.x}px,${view.y}px) scale(${view.scale})`;flatMap.style.setProperty('--map-scale',view.scale);syncFlatLabels();}
+function syncFlatLabels(){
+ const quiet=document.querySelectorAll('.map-hotspot.label-quiet');
+ if(innerWidth>520){quiet.forEach(el=>el.classList.remove('label-quiet'));return;}
+ const items=[...document.querySelectorAll('.map-hotspot')].map(el=>{const r=el.getBoundingClientRect();return {el,x:r.left+r.width/2,y:r.top+r.height/2,w:r.width};}).sort((a,b)=>b.w-a.w);
+ const placed=[];
+ for(const it of items){
+  const box={l:it.x-78,r:it.x+78,t:it.y-20,b:it.y+20};
+  const hit=placed.some(p=>box.l<p.r&&box.r>p.l&&box.t<p.b&&box.b>p.t);
+  it.el.classList.toggle('label-quiet',hit);
+  if(!hit)placed.push(box);
+ }
+}
 function frameFactory(){const w=viewport.clientWidth,h=viewport.clientHeight;fitScale=Math.min((w-20)/1024,(h-20)/1536);view.scale=fitScale;view.x=(w-1024*view.scale)/2;view.y=(h-1536*view.scale)/2;applyView();}
 function zoomMap(factor,point){const rect=viewport.getBoundingClientRect(),px=point?point.clientX-rect.left:rect.width/2,py=point?point.clientY-rect.top:rect.height/2;const x=(px-view.x)/view.scale,y=(py-view.y)/view.scale;view.scale=Math.max(fitScale*.35,Math.min(8,view.scale*factor));view.x=px-x*view.scale;view.y=py-y*view.scale;applyView();}
 function focusEquipment(root){if(!root)return;document.getElementById('categoryDrawer').hidden=true;document.getElementById('search').value='';document.getElementById('filter').value='全部設備';const b=root.userData.region;view.scale=Math.max(fitScale,Math.min(1.6,viewport.clientWidth/(b[2]+150)));view.x=viewport.clientWidth/2-(b[0]+b[2]/2)*view.scale;view.y=viewport.clientHeight*.40-(b[1]+b[3]/2)*view.scale;applyView();requestSceneRender();select(root);if(document.body.classList.contains('view-3d'))focusFactoryMachine(root);}
@@ -571,9 +583,9 @@ viewport.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefa
 viewport.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;e.preventDefault();if(tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>7)tap.moved=true;pointers.set(e.pointerId,{clientX:e.clientX,clientY:e.clientY});const next=metrics();if(previous&&next){if(previous.distance>8&&next.distance>8){zoomMap(next.distance/previous.distance,previous);}view.x+=next.clientX-previous.clientX;view.y+=next.clientY-previous.clientY;applyView();}viewport.classList.add('dragging');previous=next;});
 function endPointer(e,cancel=false){if(!pointers.has(e.pointerId))return;e.preventDefault();if(tap&&tap.id===e.pointerId&&!tap.moved&&!multitouch&&!cancel)select(tap.root);pointers.delete(e.pointerId);if(tap?.id===e.pointerId)tap=null;previous=metrics();if(!pointers.size){multitouch=false;viewport.classList.remove('dragging');}}
 viewport.addEventListener('pointerup',e=>endPointer(e));viewport.addEventListener('pointercancel',e=>endPointer(e,true));viewport.addEventListener('wheel',e=>{e.preventDefault();zoomMap(Math.exp(-e.deltaY*.0015),e);},{passive:false});viewport.addEventListener('contextmenu',e=>e.preventDefault());addEventListener('blur',()=>{pointers.clear();previous=null;tap=null;viewport.classList.remove('dragging');});
-document.getElementById('mapZoomIn').onclick=()=>zoomMap(1.3);document.getElementById('mapZoomOut').onclick=()=>zoomMap(1/1.3);document.getElementById('mapHome').onclick=frameFactory;document.getElementById('resetBtn').onclick=()=>{frameFactory();if(factory3d.ready&&document.body.classList.contains('view-3d'))setFactoryCamera(factory3d.mode==='top'?'top':'overview');};document.getElementById('view3dBtn').onclick=()=>setViewMode('3d');document.getElementById('viewTopBtn').onclick=()=>setViewMode('top');document.getElementById('viewFlatBtn').onclick=()=>setViewMode('flat');document.getElementById('orbitPanBtn').onclick=toggleFactoryPan;document.getElementById('close').onclick=closePanel;document.getElementById('search').oninput=requestSceneRender;document.getElementById('filter').onchange=requestSceneRender;addEventListener('resize',()=>{frameFactory();onFactoryResize();});
+document.getElementById('mapZoomIn').onclick=()=>zoomMap(1.3);document.getElementById('mapZoomOut').onclick=()=>zoomMap(1/1.3);document.getElementById('mapHome').onclick=frameFactory;document.getElementById('resetBtn').onclick=()=>{frameFactory();if(factory3d.ready&&document.body.classList.contains('view-3d'))setFactoryCamera(factory3d.mode==='top'?'top':'overview');};document.getElementById('view3dBtn').onclick=()=>setViewMode('3d');document.getElementById('viewTopBtn').onclick=()=>setViewMode('top');document.getElementById('viewFlatBtn').onclick=()=>setViewMode('flat');document.getElementById('orbitPanBtn').onclick=toggleFactoryPan;document.getElementById('close').onclick=closePanel;document.getElementById('search').oninput=requestSceneRender;document.getElementById('filter').onchange=requestSceneRender;addEventListener('resize',()=>{syncPhoneChrome();frameFactory();onFactoryResize();});
 const factory3d={edit:false,editRoot:null,undo:[],drag:null,pushTimer:0,ready:false,failed:false,mode:'3d',pan:false,mobile:false,pickables:[],loop:0,paused:false,center:{x:0,z:0},span:40};
-restoreSavedPositions();requestSceneRender();frameFactory();document.getElementById('flatImage').addEventListener('load',frameFactory);setTimeout(loadRemoteLayout,0);setInterval(()=>refreshEquipmentFromNas(),15000);
+restoreSavedPositions();requestSceneRender();syncPhoneChrome();frameFactory();requestAnimationFrame(syncPhoneChrome);document.getElementById('flatImage').addEventListener('load',frameFactory);setTimeout(loadRemoteLayout,0);setInterval(()=>refreshEquipmentFromNas(),15000);
 // 查檢資料使用獨立儲存空間；不改動 NAS 版位 API。
 const INSPECTION_KEY='factory-inspection-v1';
 const PERIODS={weekly:'每週',monthly:'每月',quarterly:'每季',halfyear:'每半年',yearly:'每年'};
@@ -1306,16 +1318,34 @@ function updateFactoryCompass(){
  if(needle.getAttribute('transform')!==val)needle.setAttribute('transform',val);
 }
 // ---------- sizing: keep the factory centred in the space between the top bar and the bottom palette ----------
+function syncPhoneChrome(){
+ try{
+  const root=document.documentElement,top=document.querySelector('.top'),pal=document.querySelector('.palette');
+  if(top){const b=top.getBoundingClientRect().bottom;if(b>0)root.style.setProperty('--phone-top',Math.ceil(b)+'px');}
+  if(pal){const r=pal.getBoundingClientRect();if(r.height>0&&r.top<innerHeight)root.style.setProperty('--phone-bottom',Math.ceil(innerHeight-r.top)+'px');}
+ }catch(err){}
+}
 function factoryInsets(){
  const h=window.innerHeight;
  const top=document.querySelector('.top')?.getBoundingClientRect(),pal=document.querySelector('.palette')?.getBoundingClientRect();
- const t=top&&top.height?Math.max(0,top.bottom):0;
+ let t=top&&top.height?Math.max(0,top.bottom):0;
+ if(innerWidth<=520){
+  for(const id of ['inspectionEntry','pushSetupBtn']){
+   const el=document.getElementById(id);if(!el)continue;
+   const s=getComputedStyle(el);if(s.display==='none'||s.visibility==='hidden')continue;
+   const r=el.getBoundingClientRect();if(r.height>0&&r.top<h*.62)t=Math.max(t,r.bottom);
+  }
+  const help=document.querySelector('.touch-help');
+  if(help&&getComputedStyle(help).display!=='none'){const r=help.getBoundingClientRect();if(r.height>0&&r.top<h*.62)t=Math.max(t,r.bottom);}
+ }
  let b=pal&&pal.height&&pal.top<h?Math.max(0,h-pal.top):0;
  const pad=document.getElementById('orbit3dPad'),pr=pad?.getBoundingClientRect();
  if(pr&&pr.height&&pr.width>window.innerWidth*.6&&pr.top<h)b=Math.max(b,h-pr.top);
- return {top:Math.min(t,h*.3),bottom:Math.min(b,h*.35)};
+ const narrow=innerWidth<=520;
+ return {top:Math.min(t,h*(narrow?0.46:0.3)),bottom:Math.min(b,h*(narrow?0.48:0.35))};
 }
 function onFactoryResize(){
+ syncPhoneChrome();
  if(!factory3d.ready)return;
  const host=factory3d.host,w=host.clientWidth||window.innerWidth,h=host.clientHeight||window.innerHeight;
  if(!w||!h)return;
@@ -2479,6 +2509,109 @@ body.dash-open #orbit3dPad,body.dash-open #inspectionEntry,body.dash-open #pushS
  .dash-chips{position:relative;right:auto;top:auto;flex-direction:row;overflow-x:auto;gap:6px}
  .dash-chip{min-width:0;flex:1;padding:6px 8px}.dash-chip b{font-size:14px}
  .dash-info{grid-template-columns:repeat(2,1fr)}
+}
+/* Phone layout (~375–520px). Desktop rules above stay as they are.
+   Body text ≥15px, form fields 16px so iOS does not zoom, controls ≥44px. */
+@media(max-width:520px){
+ html{-webkit-text-size-adjust:100%}
+ body{font-size:16px;line-height:1.45}
+ .top{height:auto!important;max-height:none!important;overflow:visible!important;flex-wrap:wrap!important;align-items:center!important;gap:8px!important;padding:8px 10px!important;width:calc(100% - 12px)!important}
+ .logo{flex:0 1 auto!important;min-width:0;font-size:18px!important}
+ .logo-mark{width:36px!important;height:36px!important}
+ .logo-text b{font-size:18px!important}
+ .top select,.top .search{flex:1 1 0!important;width:auto!important;min-width:0!important;max-width:none!important;height:44px!important;min-height:44px!important;font-size:16px!important}
+ .top .search{flex:1 1 100%!important;width:100%!important}
+ .mode{display:flex!important;flex:1 1 100%!important;width:100%!important;max-width:100%;margin:0!important;flex-wrap:wrap!important;overflow:visible!important;justify-content:flex-start!important;gap:6px!important}
+ .mode button{flex:1 1 calc(33.33% - 6px)!important;min-width:0!important;min-height:44px!important;height:auto!important;font-size:16px!important;padding:8px 6px!important;white-space:nowrap}
+ .mode button svg{width:18px;height:18px}
+ .touch-help{display:block!important;top:calc(var(--phone-top,164px) + 54px)!important;left:8px!important;right:8px!important;font-size:15px!important;line-height:1.4!important;text-align:center;white-space:normal;background:rgba(9,20,36,.82);border-radius:10px;padding:6px 8px}
+ #inspectionEntry,#pushSetupBtn{top:calc(var(--phone-top,164px) + 6px)!important;bottom:auto!important;min-height:44px!important;height:44px;font-size:16px!important;padding:0 12px!important;width:calc(50% - 14px)!important;z-index:33}
+ #inspectionEntry{left:8px!important;right:auto!important}
+ #pushSetupBtn{left:auto!important;right:8px!important}
+ .palette{height:auto!important;max-height:168px;padding:8px 10px 10px!important}
+ .palette h3{font-size:15px!important;line-height:1.35;margin:0 0 6px!important}
+ .items{height:auto!important}
+ .palette .item{min-height:76px!important;height:auto!important}
+ .palette .item span,.item span{font-size:16px!important;line-height:1.3}
+ .palette .item small{font-size:15px!important}
+ #orbit3dPad{left:8px!important;right:8px!important;width:auto!important;transform:none!important;grid-template-columns:repeat(6,minmax(44px,1fr))!important;gap:6px!important;padding:6px!important}
+ #orbit3dPad button,#orbit3dPad #compass3d,#orbitPanBtn{position:static!important;left:auto!important;top:auto!important;width:100%!important;height:44px!important;min-width:44px!important;min-height:44px!important;grid-column:auto!important;font-size:16px!important}
+ #orbit3dPad button svg{width:22px!important;height:22px!important}
+ #orbit3dPad #compass3d svg{width:36px!important;height:36px!important}
+ .equip-label{font-size:15px!important;line-height:1.3!important;padding:8px 10px!important;min-height:36px!important;max-width:min(200px,70vw)!important}
+ .equip-label .equip-mark{font-size:14px!important}
+ .equip-label::before{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
+ #modelVersion{display:none!important}
+ #flatViewport{top:calc(var(--phone-top,164px) + 102px)!important;bottom:calc(var(--phone-bottom,156px) + 8px)!important;left:0!important;right:0!important}
+ .map-tools{left:8px!important;right:auto!important;bottom:calc(var(--phone-bottom,156px) + 8px)!important;max-width:calc(100vw - 16px);flex-wrap:wrap}
+ .map-tools button{width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;font-size:18px!important}
+ .map-tools span,.map-tools .map-title{font-size:16px!important}
+ .map-hotspot .live-name{font-size:calc(15px / var(--map-scale,1))!important;line-height:1.25!important;max-width:calc(132px / var(--map-scale,1))!important;padding:calc(4px / var(--map-scale,1)) calc(7px / var(--map-scale,1))!important;border-width:calc(1.5px / var(--map-scale,1))!important}
+ .map-hotspot.label-quiet .live-name,.map-hotspot.label-quiet::after{visibility:hidden}
+ .map-hotspot::after{font-size:calc(13px / var(--map-scale,1))!important;padding:calc(2px / var(--map-scale,1)) calc(5px / var(--map-scale,1))!important}
+ #categoryDrawer{z-index:170!important;top:calc(var(--phone-top,164px) + 8px)!important;bottom:calc(var(--phone-bottom,156px) + 8px)!important;left:8px!important;right:8px!important;width:auto!important;max-height:none!important;height:auto!important;transform:none!important}
+ body:has(#categoryDrawer:not([hidden])) #inspectionEntry,body:has(#categoryDrawer:not([hidden])) #pushSetupBtn,body:has(#categoryDrawer:not([hidden])) .touch-help{display:none!important}
+ #categoryRows{flex:1;min-height:0}
+ #categoryTitle{font-size:20px!important}
+ #categoryClose{width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;font-size:22px!important;padding:0!important;flex:none}
+ .category-row{min-height:56px!important;padding:12px!important}
+ .category-row strong{font-size:18px}
+ .category-row span{font-size:16px!important;line-height:1.4}
+ .panel,.panel.open{left:0!important;right:0!important;top:0!important;bottom:0!important;width:100%!important;height:auto!important;max-height:none!important;border-radius:0!important;z-index:180!important;background:#071422!important;padding:calc(14px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom))!important}
+ .panel{transform:translateY(110%)!important}
+ .panel.open{transform:none!important}
+ .panel h2{font-size:22px!important}
+ .panel label,.panel .muted,.panel .card,.panel .row,.repair-entry,.repair-entry p,#nasReadDetails,#equipmentVendor,#equipmentAccessState{font-size:16px!important;line-height:1.45}
+ .panel-stats span,.status-chip{font-size:15px!important}
+ .panel-stats b{font-size:16px!important}
+ .close{width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important}
+ .panel button{min-height:44px!important;font-size:16px!important}
+ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{font-size:16px!important}
+ .panel input,.panel select,.panel textarea,.push-card input{min-height:44px!important}
+ #layoutEditBar{top:calc(var(--phone-top,164px) + 8px)!important;width:calc(100vw - 12px)!important;max-width:calc(100vw - 12px)!important;font-size:15px!important;box-sizing:border-box}
+ #layoutEditBar .layout-btns{flex-wrap:wrap!important}
+ #layoutEditBar button{min-height:44px!important;font-size:16px!important;padding:8px 10px!important}
+ #layoutEditTarget,#layoutEditStatus{font-size:15px!important}
+ .dash-back{min-height:44px!important;font-size:16px!important;padding:8px 14px!important}
+ .dash-title small{font-size:15px!important;letter-spacing:0}
+ .dash-title h2{font-size:22px!important}
+ .dash-title span,.dash-card h3,.dash-chip span,.dash-info span,.dash-cycle small,.dash-tasks li em,.dash-tasks li small,.dash-parts dt,.dash-part-no,.pf-inv{font-size:15px!important}
+ .dash-card h3,.dash-chip b,.dash-info b,.dash-cycle-top,.dash-tasks li,.dash-donut li,.dash-sum li,.dash-parts summary,.dash-parts dd,.dash-total span,.dash-parts-empty{font-size:16px!important}
+ .dash-actions button,.dash-card h3 .dash-mini{min-height:44px!important;font-size:16px!important}
+ .dash-parts summary{min-height:44px;align-items:flex-start}
+ .dash-parts summary b{white-space:normal;text-align:right}
+ .dash-chips{flex-wrap:wrap}
+ .dash-donut{flex-wrap:wrap}
+ body.inspection-open #pushSetupBtn,body.inspection-open #inspectionEntry,body.inspection-open .touch-help{display:none!important}
+ #inspectionOverlay{font-size:16px}
+ .ins-tabs{flex-wrap:wrap!important;overflow:visible!important}
+ .ins-tabs button{flex:1 1 calc(50% - 8px)!important}
+ .ins-header{flex-wrap:wrap}
+ .ins-header h2{font-size:20px!important}
+ .ins-header button,.ins-sync button,#inspectionOverlay button{font-size:16px!important;min-height:44px!important}
+ .ins-sync{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:15px!important;line-height:1.45;padding:10px 12px!important}
+ .ins-intro span,.ins-muted,.ins-machine span,.ins-stats span,.ins-right,.ins-right strong,.ins-task details,.ins-photo-open span,.ins-photo-tile small{font-size:16px!important;line-height:1.45}
+ .ins-machine{flex-wrap:wrap}
+ .ins-right{min-width:0;text-align:left}
+ .ins-photo-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .ins-photo-open span{white-space:normal}
+ #inspectionOverlay .ins-photo-row button{min-height:44px!important;font-size:16px!important}
+ #inspectionOverlay details summary{min-height:44px}
+ #inspectionSaveBar{flex-wrap:wrap;gap:10px}
+ #inspectionProgress{font-size:16px}
+ #inspectionSubmit{min-height:48px;font-size:17px;flex:1}
+ .push-card,.push-card p,.push-card label{font-size:16px!important;line-height:1.5}
+ .push-card small,.push-status{font-size:15px!important;line-height:1.45}
+ .push-card button{min-height:44px!important;min-width:44px;font-size:16px!important}
+ #partsDialog,#photoViewer{width:calc(100vw - 16px)!important;max-width:calc(100vw - 16px)}
+ #partsDialog header b,#photoViewer header b{font-size:18px!important}
+ .parts-hint,#partsStatus{font-size:15px!important;line-height:1.45}
+ .parts-row{grid-template-columns:1fr!important}
+ .parts-row legend,.parts-row label span{font-size:15px!important}
+ .parts-row input{font-size:16px!important;min-height:44px!important}
+ .parts-del{min-height:44px!important;font-size:16px!important}
+ .parts-tools button,.parts-import,#partsDialog footer button,#photoViewer header button{min-height:44px!important;font-size:16px!important}
+ #toast{font-size:16px;max-width:calc(100vw - 24px)}
 }
 </style>
 </body></html>

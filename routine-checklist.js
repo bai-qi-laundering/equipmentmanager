@@ -25,7 +25,7 @@
   .routine-field textarea{min-height:86px;resize:vertical}.routine-actions{display:flex;gap:8px;margin-top:14px}.routine-actions button{flex:1;min-height:46px}
   .routine-primary{background:linear-gradient(180deg,#148ed3,#086eb1)!important;border-color:#45c6ff!important}
   .routine-history{font-size:12px;color:#a9c4d7;line-height:1.6}.routine-history strong{color:#fff}
-  @media(max-width:700px){#routineModal{padding:8px;align-items:flex-end}.routine-box{width:100%;max-height:92vh;border-radius:18px 18px 0 0}.routine-tabs{top:76px}.routine-grid{grid-template-columns:1fr}.routine-body{padding:8px 12px 18px}}
+  @media(max-width:700px){#routineModal{padding:8px;align-items:flex-end}.routine-box{width:100%;max-height:92vh;border-radius:18px 18px 0 0}.routine-tabs{top:76px}.routine-grid{grid-template-columns:1fr}.routine-body{padding:8px 12px 18px}.routine-head h2{font-size:20px}.routine-muted,.routine-history,.routine-field label{font-size:15px;line-height:1.45}.routine-item{min-height:44px;align-items:center}.routine-item label{font-size:16px}.routine-item input[type=checkbox]{width:24px;height:24px;flex:none}.routine-tab{min-height:44px;font-size:16px;padding:10px 14px}.routine-close{width:44px;height:44px}.routine-field input,.routine-field textarea,.routine-field select{font-size:16px;min-height:44px}.routine-actions button{min-height:48px;font-size:16px}}
   `;
   function inject(){
     const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
