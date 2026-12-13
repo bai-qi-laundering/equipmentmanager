@@ -18,6 +18,7 @@ async function setup(manager=false){
  else w.localStorage.setItem('baiqiPushMemberV2',JSON.stringify({id:'memberone',name:'測試員工',deviceToken:'b'.repeat(64)}));
  w.fetch=async(url,opts={})=>{
   const path=new URL(url).pathname,method=opts.method||'GET';calls.push({path,method,headers:opts.headers,body:opts.body});
+  if(path.includes('repairs/'))return Response.json({ok:true,id:'repair',deleted:true,repairVersion:1});
   if(path.endsWith('layout'))return Response.json({syncVersion:2,repairVersion:1,positions:[{id:'VERT-01',name:'NAS 洗衣機',type:'洗衣設備',kind:'vertical',x:193,z:-101,status:'正常',cleaning_cycle_days:7,notes:'',version:'1',repairs:[]}]});
   if(path.endsWith('inspection-sync')){
    if(method==='POST'){const c=JSON.parse(opts.body),entity={kind:c.kind,id:c.id,data:c.data,revision:'1'};remote.push(entity);return Response.json({ok:true,inspectionVersion:1,entity});}
@@ -37,7 +38,7 @@ test('employee interface preserves map, disables equipment edits and submits thr
   assert.equal(w.document.querySelectorAll('.map-hotspot').length,41);
   assert.equal(h.view.scale,Math.min(370/1024,530/1536));
   assert.equal(await h.loadRemoteLayout(),true);assert.equal(h.groups.get('VERT-01').userData.name,'NAS 洗衣機');
-  h.openPanel(h.groups.get('VERT-01'));assert.equal(w.document.getElementById('eqName').disabled,true);assert.equal(w.document.getElementById('saveEqBtn').disabled,true);assert.equal(w.document.getElementById('addRepairBtn').disabled,true);
+  h.openPanel(h.groups.get('VERT-01'));assert.equal(w.document.getElementById('eqName').disabled,true);assert.equal(w.document.getElementById('saveEqBtn').disabled,true);assert.equal(w.document.getElementById('addRepairBtn').disabled,true);assert.equal(w.document.getElementById('addFaultBtn').disabled,true);assert.equal(w.document.getElementById('addFaultGlobal').disabled,true);
   h.openInspection('VERT-01','weekly');assert.ok(w.document.getElementById('inspectionForm'));assert.equal(w.document.querySelector('[data-ia="schedule"]'),null);
   const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei'}).format(new Date());
   assert.equal(h.editInspection(s=>s.records.push({id:'front-record',machineId:'VERT-01',machineName:'NAS 洗衣機',date:today,operator:'員工',createdAt:new Date().toISOString(),items:[{taskId:'test',item:'測試查檢',result:'abnormal',note:'皮帶鬆弛'}]})),true);
@@ -66,10 +67,36 @@ test('a QR editor uses scoped write routes and role refresh can remove edit acce
   h.openPanel(h.groups.get('VERT-01'));assert.equal(w.document.getElementById('eqName').disabled,false);
   await h.apiFetch('https://fileserver.tailbb066f.ts.net:8443/api/layout',{method:'PUT',body:'{}'});
   assert.equal(calls.at(-1).path,'/api/editor-layout');
+  await h.apiFetch('https://fileserver.tailbb066f.ts.net:8443/api/repairs/VERT-01/legacy-1',{method:'PUT',body:'{}'});
+  assert.equal(calls.at(-1).path,'/api/editor-repairs/VERT-01/legacy-1');
+  await h.apiFetch('https://fileserver.tailbb066f.ts.net:8443/api/repairs/VERT-01/legacy-1',{method:'DELETE'});
+  assert.equal(calls.at(-1).path,'/api/editor-repairs/VERT-01/legacy-1');
+  assert.equal(calls.at(-1).method,'DELETE');
   assert.equal(calls.at(-1).headers.get('Authorization'),'Bearer '+'b'.repeat(64));
   const normalFetch=w.fetch;w.fetch=async(url,opts)=>{const r=await normalFetch(url,opts);const j=await r.json();return Response.json({...j,canEdit:false});};
   await h.loadRemoteLayout();assert.equal(h.canManage(),false);assert.equal(w.document.getElementById('eqName').disabled,true);
   assert.equal(w.document.querySelector('[data-management-access]'),null);
+ }finally{dom.window.close();}
+});
+
+test('fault and repair rows both have edit and delete controls',async()=>{
+ const {dom,w,h}=await setup(true);
+ try{
+  const root=h.groups.get('N5-01');
+  root.userData.serverRepairs=[
+   {id:'11111111-1111-4111-8111-111111111111',date:'2026-12-13',issue:'皮帶斷掉',parts:'',notes:'',vendor:'南亞',recorder:'王小明',reporter:'王小明',cost:null,currency:'TWD',type:'故障',status:'待修',createdAt:'2026-12-13T00:00:00.000Z'},
+   {id:'22222222-2222-4222-8222-222222222222',date:'2026-12-01',issue:'更換皮帶',parts:'皮帶',notes:'',vendor:'原廠',recorder:'管理員',cost:0,currency:'TWD',createdAt:'2026-12-01T00:00:00.000Z'}
+  ];
+  h.openPanel(root);
+  assert.equal(w.document.getElementById('addFaultBtn').disabled,false);
+  assert.equal(w.document.getElementById('addFaultBtn').textContent,'＋新增故障');
+  const rows=[...w.document.querySelectorAll('.repair-entry')];
+  assert.equal(rows.length,2);
+  assert.equal(rows.every(row=>row.querySelector('.repair-edit')?.textContent==='編輯'&&row.querySelector('.repair-delete')?.textContent==='刪除'),true);
+  assert.equal(w.document.querySelector('.fault-chip[data-status="待修"]').textContent,'待修');
+  assert.equal(w.document.querySelector('.fault-chip[data-status="維修"]').textContent,'維修');
+  assert.notEqual(w.document.querySelector('[data-equipment-id="N5-01"]').dataset.state,'issue');
+  assert.equal(w.document.getElementById('openFaultBadge').textContent,'待處理故障 1');
  }finally{dom.window.close();}
 });
 

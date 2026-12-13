@@ -11,13 +11,14 @@ const maxBody=2*1024*1024;
 http.createServer(async(req,res)=>{
  const origin=req.headers.origin;
  if(origin===allowedOrigin){res.setHeader('Access-Control-Allow-Origin',allowedOrigin);res.setHeader('Vary','Origin');}
- res.setHeader('Access-Control-Allow-Methods','GET,PUT,POST,OPTIONS');
+ res.setHeader('Access-Control-Allow-Methods','GET,PUT,POST,DELETE,OPTIONS');
  res.setHeader('Access-Control-Allow-Headers','Content-Type,Authorization');
  res.setHeader('X-Content-Type-Options','nosniff');
  if(origin&&origin!==allowedOrigin){res.writeHead(403);return res.end();}
  if(req.method==='OPTIONS'){res.writeHead(204);return res.end();}
  const url=new URL(req.url,'http://gateway');
- if(!url.pathname.startsWith('/api/')||!['GET','PUT','POST'].includes(req.method)){
+ const repairDelete=req.method==='DELETE'&&(/^\/api\/repairs\/[^/]+\/[^/]+$/.test(url.pathname)||/^\/api\/editor-repairs\/[^/]+\/[^/]+$/.test(url.pathname));
+ if(!url.pathname.startsWith('/api/')||!(['GET','PUT','POST'].includes(req.method)||repairDelete)){
   res.writeHead(404);return res.end();
  }
  const pushPublicRoute=(req.method==='GET'&&url.pathname==='/api/push-config')||
@@ -28,7 +29,8 @@ http.createServer(async(req,res)=>{
   /^\/api\/device-checklists\/[^/]+$/.test(url.pathname)||
   /^\/api\/device-checklist-photos\/[^/]+\/(?:image|thumbnail)$/.test(url.pathname)
  );
- const deviceWriteRoute=(req.method==='POST'&&(['/api/device-inspection-sync','/api/device-checklist-photos','/api/editor-inspection-sync'].includes(url.pathname)||/^\/api\/editor-repairs\/[^/]+$/.test(url.pathname)))||(req.method==='PUT'&&(url.pathname==='/api/editor-layout'||/^\/api\/editor-parts\/[^/]+$/.test(url.pathname)));
+ const editorRepairWrite=(req.method==='POST'&&/^\/api\/editor-repairs\/[^/]+$/.test(url.pathname))||((req.method==='PUT'||req.method==='DELETE')&&/^\/api\/editor-repairs\/[^/]+\/[^/]+$/.test(url.pathname));
+ const deviceWriteRoute=(req.method==='POST'&&['/api/device-inspection-sync','/api/device-checklist-photos','/api/editor-inspection-sync'].includes(url.pathname))||editorRepairWrite||(req.method==='PUT'&&(url.pathname==='/api/editor-layout'||/^\/api\/editor-parts\/[^/]+$/.test(url.pathname)));
  if(url.pathname!=='/api/health'&&!pushPublicRoute&&!deviceReadRoute&&!deviceWriteRoute){
   const match=/^Bearer ([a-f0-9]{64})$/i.exec(req.headers.authorization||'');
   if(!match){res.writeHead(401);return res.end(JSON.stringify({error:'access_required'}));}
