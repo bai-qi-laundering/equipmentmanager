@@ -158,7 +158,7 @@ body.panel-open .equipment-tools{display:none}
 .map-hotspot .live-name{display:block;max-width:160px;min-width:54px;box-sizing:border-box;background:linear-gradient(#142638,#071421);color:white;padding:5px 9px;font-size:18px;line-height:1.2;border:2px solid #63ccff;border-radius:999px;box-shadow:0 0 9px #5bcaff88,0 3px 7px #0008;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .map-hotspot[data-equipment-id^="VERT-"] .live-name,.map-hotspot[data-equipment-id^="DRY-"] .live-name{max-width:112px;font-size:14px;padding:4px 6px}
 .map-hotspot.selected .live-name{border-color:#fff;box-shadow:0 0 13px #63ccff}
-#equipmentVendor{margin:4px 0 8px;color:#a9c6da;overflow-wrap:anywhere}.repair-entry{padding:14px 0;border-top:1px solid #31516a;overflow-wrap:anywhere}.repair-entry p{margin:7px 0;white-space:pre-wrap}.repair-entry small{color:#aac3d7}#repairSummary{margin:10px 0;color:#aac3d7}
+#equipmentVendor{margin:4px 0 8px;color:#a9c6da;overflow-wrap:anywhere}.repair-entry{padding:14px 0;border-top:1px solid #31516a;overflow-wrap:anywhere}.repair-entry p{margin:7px 0;white-space:pre-wrap}.repair-entry small{color:#aac3d7}#faultSummary,#repairSummary{margin:10px 0;color:#aac3d7}#faultsCard h3,#repairsCard h3{margin:0 0 8px;font-size:18px}.record-empty{margin:8px 0;color:#aac3d7}
 .repair-add-row{display:flex;gap:8px;flex-wrap:wrap}.repair-add-row button{flex:1 1 140px;min-height:44px;font-size:16px}
 .repair-entry-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.fault-chip{display:inline-flex;align-items:center;min-height:28px;border-radius:999px;padding:4px 10px;font-size:13px;font-weight:800}
 .fault-chip[data-status="待修"]{background:#7f1d1d;color:#fecaca}.fault-chip[data-status="處理中"]{background:#78350f;color:#fde68a}.fault-chip[data-status="已修復"]{background:#064e3b;color:#a7f3d0}.fault-chip[data-status="維修"]{background:#1e3a5f;color:#bae6fd}
@@ -215,7 +215,8 @@ body.panel-open .equipment-tools{display:none}
 <button id="home3d" type="button" title="回到全景（0 或雙擊空白處）" aria-label="回到全景"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><rect x="8.5" y="8.5" width="7" height="7" rx="1"/></svg></button>
 </div>
 
-<div class="touch-help">單指旋轉 · 雙指捏合縮放 · 點設備開啟資料</div><div class="panel" id="panel"><button class="close" id="close">×</button><h2 id="pn">設備</h2><div id="eqStatusChip" class="status-chip" data-status="ok"><i></i><span>正常</span></div><div id="panelStats" class="panel-stats"><div><span>上次清潔</span><b id="eqLastClean">—</b></div><div><span>下次查檢</span><b id="eqNextCheck">—</b></div></div><div id="equipmentVendor">廠商：未填寫</div><div class="muted" id="pt">設備</div><div class="card"><p id="equipmentAccessState" role="status"></p></div><div class="card"><label>設備名稱</label><input id="eqName" style="width:100%"><label>廠商</label><input id="eqVendor" placeholder="設備廠商名稱" maxlength="200" style="width:100%"><div id="nasReadDetails" class="muted" style="margin:10px 0;font-size:12px;white-space:pre-line;overflow-wrap:anywhere">同步 R3｜尚未讀取 NAS</div><button id="reloadNasBtn" type="button" style="width:100%;margin-bottom:10px">重新讀取 NAS</button><label>狀態</label><select id="eqStatus" style="width:100%"><option>正常</option><option>待保養</option><option>維修中</option><option>停用</option></select><label>設備啟用日期</label><input id="eqCommissionedDate" type="date" style="width:100%"><div id="eqServiceAge" class="muted" style="margin:8px 0"></div><label>上次清潔</label><input id="eqCleaningDate" type="date" style="width:100%"><label>清潔週期（天）</label><input id="eqCleaningCycle" type="number" min="0" style="width:100%"><div id="eqNextCleaning" class="muted" style="margin:8px 0"></div><label>上次保養</label><input id="eqMaintenanceDate" type="date" style="width:100%"><label>保養週期（天）</label><input id="eqMaintenanceCycle" type="number" min="0" style="width:100%"><label>備註</label><textarea id="eqNotes" rows="4" style="width:100%;resize:vertical"></textarea><button id="saveEqBtn" style="width:100%;margin-top:14px">💾 儲存設備資料</button></div><div class="card" style="color:#91abc2;font-size:12px"><div class="row"><span>設備編號</span><b id="eqId">—</b></div><div class="row"><span>模型</span><b id="eqKind">—</b></div></div><div class="card" id="repairsCard"><h3>維修紀錄</h3><div class="repair-add-row"><button id="addFaultBtn" type="button">＋新增故障</button><button id="addRepairBtn" type="button">＋ 新增維修紀錄</button></div>
+<div class="touch-help">單指旋轉 · 雙指捏合縮放 · 點設備開啟資料</div><div class="panel" id="panel"><button class="close" id="close">×</button><h2 id="pn">設備</h2><div id="eqStatusChip" class="status-chip" data-status="ok"><i></i><span>正常</span></div><div id="panelStats" class="panel-stats"><div><span>上次清潔</span><b id="eqLastClean">—</b></div><div><span>下次查檢</span><b id="eqNextCheck">—</b></div></div><div id="equipmentVendor">廠商：未填寫</div><div class="muted" id="pt">設備</div><div class="card"><p id="equipmentAccessState" role="status"></p></div><div class="card"><label>設備名稱</label><input id="eqName" style="width:100%"><label>廠商</label><input id="eqVendor" placeholder="設備廠商名稱" maxlength="200" style="width:100%"><div id="nasReadDetails" class="muted" style="margin:10px 0;font-size:12px;white-space:pre-line;overflow-wrap:anywhere">同步 R3｜尚未讀取 NAS</div><button id="reloadNasBtn" type="button" style="width:100%;margin-bottom:10px">重新讀取 NAS</button><label>狀態</label><select id="eqStatus" style="width:100%"><option>正常</option><option>待保養</option><option>維修中</option><option>停用</option></select><label>設備啟用日期</label><input id="eqCommissionedDate" type="date" style="width:100%"><div id="eqServiceAge" class="muted" style="margin:8px 0"></div><label>上次清潔</label><input id="eqCleaningDate" type="date" style="width:100%"><label>清潔週期（天）</label><input id="eqCleaningCycle" type="number" min="0" style="width:100%"><div id="eqNextCleaning" class="muted" style="margin:8px 0"></div><label>上次保養</label><input id="eqMaintenanceDate" type="date" style="width:100%"><label>保養週期（天）</label><input id="eqMaintenanceCycle" type="number" min="0" style="width:100%"><label>備註</label><textarea id="eqNotes" rows="4" style="width:100%;resize:vertical"></textarea><button id="saveEqBtn" style="width:100%;margin-top:14px">💾 儲存設備資料</button></div><div class="card" style="color:#91abc2;font-size:12px"><div class="row"><span>設備編號</span><b id="eqId">—</b></div><div class="row"><span>模型</span><b id="eqKind">—</b></div></div><div class="card" id="faultsCard"><h3>故障紀錄</h3><div class="repair-add-row"><button id="addFaultBtn" type="button">＋新增故障</button></div>
+<div id="faultSummary"></div><div id="faultList"></div><button id="moreFaultsBtn" type="button" hidden>顯示更多紀錄</button></div><div class="card" id="repairsCard"><h3>維修紀錄</h3><div class="repair-add-row"><button id="addRepairBtn" type="button">＋ 新增維修紀錄</button></div>
 <div id="repairSummary"></div><div id="repairList"></div><button id="moreRepairsBtn" type="button" hidden>顯示更多紀錄</button></div>
 <dialog id="repairDialog" aria-labelledby="repairFormTitle"><form id="repairForm">
 <header class="repair-dialog-head"><b id="repairFormTitle">新增故障</b><button id="repairDialogClose" type="button" aria-label="關閉">×</button></header>
@@ -357,7 +358,7 @@ function decodeEquipmentMetadata(root,value){
  root.userData.metadataEnvelope=data;root.userData.notes=data?data.notes:text;root.userData.vendor=data&&typeof data.vendor==='string'?data.vendor:'';root.userData.repairs=data?data.repairs.filter(r=>r&&typeof r==='object'&&typeof r.id==='string'):[];
 }
 function encodeEquipmentMetadata(root){const d=root.userData;if(!d.metadataEnvelope&&!d.vendor&&!d.repairs?.length)return d.notes||'';return EQUIPMENT_METADATA_PREFIX+JSON.stringify({...d.metadataEnvelope,version:1,notes:d.notes||'',vendor:d.vendor||'',repairs:d.repairs||[]});}
-let repairLimit=20,repairEquipmentId=null,repairEditingId=null,repairMode='repair';
+let faultLimit=20,repairLimit=20,repairEquipmentId=null,repairEditingId=null,repairMode='repair';
 const REPAIR_QUEUE='factory-repair-pending-v1';
 let pendingRepairs=[],repairSyncBusy=false,repairQueueError=false;
 try{pendingRepairs=JSON.parse(localStorage.getItem(REPAIR_QUEUE)||'[]');if(!Array.isArray(pendingRepairs))throw Error();}catch{repairQueueError=true;}
@@ -392,7 +393,7 @@ window.addEventListener('online',()=>void syncPendingRepairs());
 setInterval(()=>{if(document.visibilityState==='visible'&&pendingRepairs.length)void syncPendingRepairs();},30000);
 setTimeout(()=>void syncPendingRepairs(),1500);
 
-function renderEquipmentExtras(root){document.getElementById('eqVendor').value=root.userData.vendor||'';document.getElementById('equipmentVendor').textContent='廠商：'+(root.userData.vendor||'未填寫');const dialog=document.getElementById('repairDialog');if(dialog?.open)dialog.close();repairEquipmentId=null;repairEditingId=null;repairLimit=20;renderRepairHistory(root);}
+function renderEquipmentExtras(root){document.getElementById('eqVendor').value=root.userData.vendor||'';document.getElementById('equipmentVendor').textContent='廠商：'+(root.userData.vendor||'未填寫');const dialog=document.getElementById('repairDialog');if(dialog?.open)dialog.close();repairEquipmentId=null;repairEditingId=null;faultLimit=20;repairLimit=20;renderRepairHistory(root);}
 
 function isFault(record){return record?.type==='故障';}
 function faultStatusOf(record){if(!isFault(record))return '';return ['待修','處理中','已修復'].includes(record.status)?record.status:'待修';}
@@ -427,35 +428,50 @@ function queueRepair(equipmentId,record,action){
  pendingRepairs.push({action,equipmentId,record});persistPendingRepairs();return 'pending';
 }
 function repairAmount(r){return typeof r.cost==='number'&&Number.isFinite(r.cost)&&r.cost>=0?r.cost:null;}
+function repairMoneyText(records){
+ const sum=records.reduce((n,r)=>n+(repairAmount(r)??0),0),unknown=records.filter(r=>repairAmount(r)===null).length;
+ return `已填金額合計 NT$ ${sum.toLocaleString('zh-TW',{maximumFractionDigits:2})}${unknown?' · '+unknown+' 筆價格未填':''}`;
+}
+function appendRecordRow(list,record,root){
+ const item=document.createElement('article');item.className='repair-entry';item.dataset.id=record.id;
+ const head=document.createElement('div');head.className='repair-entry-head';
+ const title=document.createElement('strong');title.textContent=(record.date||'日期未填')+' · '+(repairAmount(record)===null?'價格未填':'NT$ '+record.cost.toLocaleString('zh-TW',{maximumFractionDigits:2}));
+ const chip=document.createElement('span');chip.className='fault-chip';
+ if(isFault(record)){const status=faultStatusOf(record);chip.dataset.status=status;chip.textContent=status;}
+ else{chip.dataset.status='維修';chip.textContent='維修';}
+ head.append(title,chip);item.append(head);
+ const fields=isFault(record)?[['issue','故障描述'],['reporter','回報人'],['parts','處理說明／更換零件'],['notes','備註'],['vendor','維修廠商']]:[['issue','故障情形'],['parts','更換零件'],['notes','備註'],['vendor','維修廠商'],['recorder','記錄人']];
+ for(const [key,label] of fields){
+  const value=key==='reporter'?String(record.reporter||record.recorder||''):record[key];
+  if(!value)continue;
+  const p=document.createElement('p');p.textContent=label+'：'+String(value);item.append(p);
+ }
+ const actions=document.createElement('div');actions.className='repair-row-actions';
+ const manageable=canManage();
+ for(const [className,text] of [['repair-edit','編輯'],['repair-delete','刪除']]){
+  const button=document.createElement('button');button.type='button';button.className=className;button.textContent=text;
+  button.dataset.id=record.id;button.dataset.equipmentId=root.userData.id;button.disabled=!manageable;actions.append(button);
+ }
+ item.append(actions);list.append(item);
+}
+function fillRecordList(list,records,root,{limit,emptyText}={}){
+ if(!list)return;
+ list.replaceChildren();
+ const shown=limit?records.slice(0,limit):records;
+ if(!shown.length){const p=document.createElement('p');p.className='record-empty';p.textContent=emptyText;list.append(p);return;}
+ for(const record of shown)appendRecordRow(list,record,root);
+}
 function renderRepairHistory(root){
  const records=equipmentRecords(root);
- const sum=records.reduce((n,r)=>n+(repairAmount(r)??0),0),unknown=records.filter(r=>repairAmount(r)===null).length;
- const faults=records.filter(isFault).length,open=records.filter(isOpenFault).length;
- document.getElementById('repairSummary').textContent=records.length?`${records.length} 筆紀錄（故障 ${faults}、維修 ${records.length-faults}）· 待處理故障 ${open} · 已填金額合計 NT$ ${sum.toLocaleString('zh-TW',{maximumFractionDigits:2})}${unknown?' · '+unknown+' 筆價格未填':''}`:'尚無維修或故障紀錄';
- const list=document.getElementById('repairList');list.replaceChildren();
- const manageable=canManage();
- for(const record of records.slice(0,repairLimit)){
-  const item=document.createElement('article');item.className='repair-entry';item.dataset.id=record.id;
-  const head=document.createElement('div');head.className='repair-entry-head';
-  const title=document.createElement('strong');title.textContent=(record.date||'日期未填')+' · '+(repairAmount(record)===null?'價格未填':'NT$ '+record.cost.toLocaleString('zh-TW',{maximumFractionDigits:2}));
-  const chip=document.createElement('span');chip.className='fault-chip';
-  if(isFault(record)){const status=faultStatusOf(record);chip.dataset.status=status;chip.textContent=status;}
-  else{chip.dataset.status='維修';chip.textContent='維修';}
-  head.append(title,chip);item.append(head);
-  const fields=isFault(record)?[['issue','故障描述'],['reporter','回報人'],['parts','處理說明／更換零件'],['notes','備註'],['vendor','維修廠商']]:[['issue','故障情形'],['parts','更換零件'],['notes','備註'],['vendor','維修廠商'],['recorder','記錄人']];
-  for(const [key,label] of fields){
-   const value=key==='reporter'?String(record.reporter||record.recorder||''):record[key];
-   if(!value)continue;
-   const p=document.createElement('p');p.textContent=label+'：'+String(value);item.append(p);
-  }
-  const actions=document.createElement('div');actions.className='repair-row-actions';
-  for(const [className,text] of [['repair-edit','編輯'],['repair-delete','刪除']]){
-   const button=document.createElement('button');button.type='button';button.className=className;button.textContent=text;
-   button.dataset.id=record.id;button.dataset.equipmentId=root.userData.id;button.disabled=!manageable;actions.append(button);
-  }
-  item.append(actions);list.append(item);
- }
- document.getElementById('moreRepairsBtn').hidden=records.length<=repairLimit;
+ const faults=records.filter(isFault),repairs=records.filter(r=>!isFault(r));
+ const faultSummary=document.getElementById('faultSummary'),repairSummary=document.getElementById('repairSummary');
+ if(faultSummary)faultSummary.textContent=faults.length?`${faults.length} 筆 · 待處理 ${faults.filter(isOpenFault).length}`:'';
+ if(repairSummary)repairSummary.textContent=repairs.length?`${repairs.length} 筆 · ${repairMoneyText(repairs)}`:'';
+ fillRecordList(document.getElementById('faultList'),faults,root,{limit:faultLimit,emptyText:'尚無故障紀錄'});
+ fillRecordList(document.getElementById('repairList'),repairs,root,{limit:repairLimit,emptyText:'尚無維修紀錄'});
+ const moreFaults=document.getElementById('moreFaultsBtn'),moreRepairs=document.getElementById('moreRepairsBtn');
+ if(moreFaults)moreFaults.hidden=faults.length<=faultLimit;
+ if(moreRepairs)moreRepairs.hidden=repairs.length<=repairLimit;
  renderOpenFaultBadge();refreshEquipDash();
 }
 function fillRepairEquipment(selectedId){
@@ -509,8 +525,9 @@ async function deleteRepairRecord(equipmentId,record){
  const saved=await syncPendingRepairs();
  toast(saved?'紀錄已刪除':queued==='local'?'紀錄已刪除':'刪除已保留在此裝置，尚未同步 NAS');
 }
+document.getElementById('moreFaultsBtn').onclick=()=>{if(selected){faultLimit+=20;renderRepairHistory(selected);}};
 document.getElementById('moreRepairsBtn').onclick=()=>{if(selected){repairLimit+=20;renderRepairHistory(selected);}};
-document.getElementById('repairList').addEventListener('click',event=>{
+function onRecordAction(event){
  const button=event.target.closest('.repair-edit,.repair-delete');
  if(!button||button.disabled)return;
  const root=groups.get(button.dataset.equipmentId);
@@ -518,7 +535,10 @@ document.getElementById('repairList').addEventListener('click',event=>{
  if(!record)return;
  if(button.classList.contains('repair-edit'))openRepairEditor({equipmentId:root.userData.id,record});
  else deleteRepairRecord(root.userData.id,record);
-});
+}
+document.getElementById('faultList').addEventListener('click',onRecordAction);
+document.getElementById('repairList').addEventListener('click',onRecordAction);
+document.getElementById('equipDash').addEventListener('click',onRecordAction);
 document.getElementById('addFaultBtn').onclick=()=>{if(!selected)return;openRepairEditor({mode:'fault',equipmentId:selected.userData.id});};
 document.getElementById('addRepairBtn').onclick=()=>{if(!selected)return;openRepairEditor({mode:'repair',equipmentId:selected.userData.id});};
 document.getElementById('addFaultGlobal').onclick=()=>openRepairEditor({mode:'fault'});
@@ -1280,7 +1300,7 @@ function dashData(root){
  for(let k=11;k>=0;k--){const end=addDays(today,-7*k),start=addDays(end,-6);weeks.push({start,end,checked:0,abnormal:0});}
  for(const r of recs){const w=weeks.find(w=>r.date>=w.start&&r.date<=w.end);if(!w)continue;w.checked+=r.items.length;w.abnormal+=r.items.filter(i=>i.result==='abnormal').length;}
  const tasks=machineTasks(m).map(t=>({t,due:taskDue(m,t)})).filter(x=>x.due).sort((a,b)=>a.due.localeCompare(b.due));
- const repairs=dashRepairs(root),cost=repairs.reduce((n,r)=>n+(typeof r.cost==='number'&&Number.isFinite(r.cost)&&r.cost>=0?r.cost:0),0);
+ const repairs=dashRepairs(root),cost=repairs.filter(r=>!isFault(r)).reduce((n,r)=>n+(repairAmount(r)??0),0);
  return {m,s,today,recs,result,weeks,tasks,repairs,cost,visual:safeVisual(root)};
 }
 function dashDonut(result){
@@ -1306,7 +1326,8 @@ function renderEquipDash(){
  const age=equipmentServiceAge(m.commissionedDate);
  const nextTasks=d.tasks.slice(0,4).map(({t,due})=>{const diff=dayDiff(today,due),st=diff<0?'late':diff===0?'today':'ok';
   return `<li data-state="${st}"><span>${I(t.item)}</span><em>${I(PERIODS[t.period]||'自訂週期')}</em><b>${I(due)}</b><small>${diff<0?'逾期 '+(-diff)+' 天':diff===0?'今日':diff+' 天後'}</small></li>`;}).join('')||'<li class="muted">尚未設定查檢排程</li>';
- const lastRec=s.last,openFaults=d.repairs.filter(isOpenFault).length;
+ const lastRec=s.last,faultRows=d.repairs.filter(isFault),repairRows=d.repairs.filter(r=>!isFault(r)),openFaults=faultRows.filter(isOpenFault).length;
+ const logSig=encodeURIComponent(d.repairs.map(r=>[r.id,r.date,r.issue,r.status||'',r.type||'',r.cost??'',r.parts||'',r.notes||'',r.vendor||'',r.recorder||'',r.reporter||''].join('\u001f')).join('\u001e'));
  const info=[['設備編號',m.id],['類型',m.type||'—'],['廠商',m.vendor||'未填寫'],['位置',m.level||'一樓'],['啟用日期',m.commissionedDate||'未設定'],['使用年資',/^已使用/.test(age)?age.replace('已使用 ',''):'—']];
  el.querySelector('#dashName').textContent=m.name;
  el.querySelector('#dashKind').textContent=(m.type||'設備')+' · '+m.id;
@@ -1318,13 +1339,15 @@ function renderEquipDash(){
    <div class="dash-chip"><span>上次清潔</span><b>${I(s.clean||'尚無紀錄')}</b></div>
   </div>
   <div class="dash-stage"><div class="dash-ring"></div><div class="dash-art">${dashArt(m)}</div></div>
-  <div class="dash-actions"><button type="button" id="dashAddFault"${canManage()?'':' disabled'}>＋新增故障</button><button type="button" id="dashInspect" class="dash-primary">✓ 開啟查檢清單</button><button type="button" id="dashEdit">${canManage()?'✎ 編輯資料・維修紀錄':'查看資料・維修紀錄'}</button></div>
+  <div class="dash-actions"><button type="button" id="dashInspect" class="dash-primary">✓ 開啟查檢清單</button><button type="button" id="dashEdit">${canManage()?'✎ 編輯資料・故障與維修':'查看資料・故障與維修'}</button></div>
  </section>
- <aside class="dash-side">
+ <aside class="dash-side" data-logs="${logSig}">
   <section class="dash-card"><h3>查檢結果 <small>近 90 天</small></h3>${dashDonut(d.result)}</section>
   <section class="dash-card"><h3>設備資料</h3><div class="dash-info">${info.map(([k,v])=>`<div><span>${k}</span><b>${I(v)}</b></div>`).join('')}</div></section>
   <section class="dash-card"><h3>清潔與保養</h3>${dashCycle('機台清潔',s.clean&&validDay(String(s.clean).slice(0,10))?String(s.clean).slice(0,10):m.cleaningLastDate,Number(m.cleaningCycleDays),today)}${dashCycle('定期保養',m.maintenanceLastDate,Number(m.maintenanceCycleDays),today)}<ul class="dash-tasks">${nextTasks}</ul></section>
   ${partsApplies(root)?dashParts(root):''}
+  <section class="dash-card dash-log"><h3>故障紀錄 <small>${faultRows.length} 筆${openFaults?' · 待處理 '+openFaults:''}</small></h3><button type="button" class="dash-log-add" id="dashAddFault"${canManage()?'':' disabled'}>＋新增故障</button><div id="dashFaultList"></div></section>
+  <section class="dash-card dash-log"><h3>維修紀錄 <small>${repairRows.length} 筆</small></h3><button type="button" class="dash-log-add" id="dashAddRepair"${canManage()?'':' disabled'}>＋ 新增維修紀錄</button><div id="dashRepairList"></div></section>
  </aside>
  <section class="dash-card dash-summary"><h3>匯總資料</h3><div class="dash-summary-grid">
    <div class="dash-total"><span>累計查檢紀錄</span><b>${d.recs.length.toLocaleString('zh-TW')}</b></div>
@@ -1332,7 +1355,8 @@ function renderEquipDash(){
     <li><i>⏱</i><span>最近查檢</span><b>${I(lastRec?lastRec.date+'（'+lastRec.operator+'）':'尚無紀錄')}</b></li>
     <li data-state="${s.issues?'late':''}"><i>!</i><span>待處理異常</span><b>${s.issues} 項</b></li>
     <li data-state="${openFaults?'late':''}"><i>⚠</i><span>待處理故障</span><b>${openFaults} 筆</b></li>
-    <li><i>🔧</i><span>維修紀錄</span><b>${d.repairs.length} 筆</b></li>
+    <li><i>⚠</i><span>故障紀錄</span><b>${faultRows.length} 筆</b></li>
+    <li><i>🔧</i><span>維修紀錄</span><b>${repairRows.length} 筆</b></li>
     <li><i>$</i><span>維修金額合計</span><b>NT$ ${d.cost.toLocaleString('zh-TW',{maximumFractionDigits:0})}</b></li>
    </ul></div></section>`;
  // 每 15 秒的 NAS 刷新會呼叫這裡；內容沒變就不動畫面，避免看板一直閃。內容有變時保留展開的零件與捲動位置。
@@ -1346,8 +1370,11 @@ function renderEquipDash(){
   for(const d of body.querySelectorAll('.dash-parts details'))if(openParts.has(d.querySelector('summary span')?.textContent))d.open=true;
   el.scrollTop=scrolls[0];body.scrollTop=scrolls[1];const ul=body.querySelector('.dash-parts ul');if(ul)ul.scrollTop=scrolls[2];
  }
+ fillRecordList(body.querySelector('#dashFaultList'),faultRows,root,{emptyText:'尚無故障紀錄'});
+ fillRecordList(body.querySelector('#dashRepairList'),repairRows,root,{emptyText:'尚無維修紀錄'});
  el.querySelector('#dashInspect').onclick=()=>{closeEquipDash(true);openInspection(root.userData.id);};
  el.querySelector('#dashAddFault').onclick=()=>openRepairEditor({mode:'fault',equipmentId:root.userData.id});
+ el.querySelector('#dashAddRepair').onclick=()=>openRepairEditor({mode:'repair',equipmentId:root.userData.id});
  el.querySelector('#dashEdit').onclick=()=>{closeEquipDash(true);openPanel(root);};
  const partsBtn=el.querySelector('#dashPartsEdit');if(partsBtn)partsBtn.onclick=()=>openPartsEditor(root);
 }
@@ -2587,8 +2614,11 @@ body.layout-edit .equip-label{cursor:grab;touch-action:none}
 @keyframes dashFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
 @media(prefers-reduced-motion:reduce){.dash-art,.dash-ring::after,#equipDash,#equipDash .dash-card,#equipDash .dash-chip{animation:none!important}}
 .dash-actions{position:relative;z-index:2;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding-top:6px}
-.dash-actions button{min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid rgba(56,189,248,.45);background:rgba(8,30,52,.9);color:#e0f2fe;font-size:14px;cursor:pointer}
-@media(max-width:520px){.dash-actions button{font-size:16px;min-height:44px}}
+.dash-actions button,.dash-log-add{min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid rgba(56,189,248,.45);background:rgba(8,30,52,.9);color:#e0f2fe;font-size:14px;cursor:pointer}
+.dash-log-add{display:flex;align-items:center;justify-content:center;width:100%;box-sizing:border-box;margin:0 0 8px;font-weight:800}
+.dash-log-add:disabled{opacity:.45;cursor:default}
+.dash-log .record-empty{color:#cbd5e1}
+@media(max-width:520px){.dash-actions button,.dash-log-add{font-size:16px;min-height:44px}}
 .dash-actions .dash-primary{background:linear-gradient(180deg,#0e7490,#0b4f66);border-color:#22d3ee;color:#fff;box-shadow:0 0 16px rgba(34,211,238,.35)}
 .dash-donut{display:flex;align-items:center;gap:14px}
 .dash-donut svg{width:108px;height:108px;flex:none}
@@ -2750,17 +2780,25 @@ body.dash-open #orbit3dPad,body.dash-open #inspectionEntry,body.dash-open #pushS
  #layoutEditBar button{min-height:44px!important;font-size:16px!important;padding:8px 10px!important}
  #layoutEditTarget,#layoutEditStatus{font-size:15px!important}
  .dash-back{min-height:44px!important;font-size:16px!important;padding:8px 14px!important}
- .dash-title small{font-size:15px!important;letter-spacing:0}
+ .dash-title small{font-size:15px!important;letter-spacing:0;line-height:1.4}
  .dash-title h2{font-size:22px!important}
- .dash-title span,.dash-card h3,.dash-chip span,.dash-info span,.dash-cycle small,.dash-tasks li em,.dash-tasks li small,.dash-parts dt,.dash-part-no,.pf-inv{font-size:15px!important}
- .dash-card h3,.dash-chip b,.dash-info b,.dash-cycle-top,.dash-tasks li,.dash-donut li,.dash-sum li,.dash-parts summary,.dash-parts dd,.dash-total span,.dash-parts-empty{font-size:16px!important}
- .dash-actions button,.dash-card h3 .dash-mini{min-height:44px!important;font-size:16px!important}
+ .dash-title span{font-size:16px!important;line-height:1.4}
+ .dash-card h3{font-size:20px!important;line-height:1.35}
+ .dash-card h3 small{font-size:15px!important;line-height:1.35}
+ .dash-chip span,.dash-info span,.dash-cycle-top span,.dash-cycle small,.dash-tasks li,.dash-tasks li em,.dash-tasks li small,.dash-parts summary,.dash-parts dt,.dash-parts dd,.dash-part-no,.pf-inv,.dash-donut li,.dash-donut-cap,.dash-sum li,.dash-total span,.dash-parts-empty,.dash-log,.dash-log .repair-entry,.dash-log .repair-entry p,.dash-log .repair-entry strong,.record-empty{font-size:16px!important;line-height:1.45}
+ .dash-chip b,.dash-info b,.dash-cycle-top b,.dash-tasks li b,.dash-parts summary b,.dash-sum li b,.dash-donut li b{font-size:18px!important;line-height:1.35}
+ .dash-log .fault-chip{font-size:15px!important;line-height:1.3}
+ #faultsCard h3,#repairsCard h3{font-size:20px!important;line-height:1.35}
+ .dash-info{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .dash-info span,.dash-info b,.dash-tasks li span,.dash-tasks li b,.dash-tasks li small,.dash-parts summary span,.dash-sum li span,.dash-sum li b,.dash-log .repair-entry,.dash-log .repair-entry p,.dash-card h3{overflow-wrap:anywhere;min-width:0}
+ .dash-tasks li{grid-template-columns:minmax(0,1fr) auto;align-items:start}
+ .dash-actions button,.dash-log-add,.dash-card h3 .dash-mini{min-height:44px!important;font-size:16px!important}
  .dash-parts h3{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;min-height:44px}
  .dash-parts h3 .dash-mini{float:none!important;margin:0!important}
  .dash-parts summary{min-height:44px;align-items:flex-start;flex-wrap:wrap;row-gap:2px;padding:10px 2px}
  .dash-parts summary span{flex:1 1 100%;min-width:0}
  .dash-parts summary b{white-space:normal;text-align:left}
- .dash-parts summary b[data-source="inventory"]::after{font-size:13px!important;line-height:1.3;padding:2px 6px}
+ .dash-parts summary b[data-source="inventory"]::after{font-size:15px!important;line-height:1.3;padding:2px 6px}
  .dash-parts dl{grid-template-columns:1fr!important;gap:8px}
  .dash-parts-note{font-size:15px!important;line-height:1.45}
  #partsDialog header{align-items:flex-start}

@@ -85,16 +85,25 @@ test('fault and repair rows both have edit and delete controls',async()=>{
   const root=h.groups.get('N5-01');
   root.userData.serverRepairs=[
    {id:'11111111-1111-4111-8111-111111111111',date:'2026-12-13',issue:'皮帶斷掉',parts:'',notes:'',vendor:'南亞',recorder:'王小明',reporter:'王小明',cost:null,currency:'TWD',type:'故障',status:'待修',createdAt:'2026-12-13T00:00:00.000Z'},
-   {id:'22222222-2222-4222-8222-222222222222',date:'2026-12-01',issue:'更換皮帶',parts:'皮帶',notes:'',vendor:'原廠',recorder:'管理員',cost:0,currency:'TWD',createdAt:'2026-12-01T00:00:00.000Z'}
+   {id:'22222222-2222-4222-8222-222222222222',date:'2026-12-01',issue:'更換皮帶',parts:'皮帶',notes:'',vendor:'原廠',recorder:'管理員',cost:0,currency:'TWD',createdAt:'2026-12-01T00:00:00.000Z'},
+   {id:'33333333-3333-4333-8333-333333333333',date:'2026-11-20',issue:'鏈條上油',parts:'鏈條',notes:'',vendor:'原廠',recorder:'管理員',cost:100,currency:'TWD',type:'維修',createdAt:'2026-11-20T00:00:00.000Z'}
   ];
   h.openPanel(root);
+  assert.equal(w.document.querySelector('#faultsCard h3').textContent,'故障紀錄');
+  assert.equal(w.document.querySelector('#repairsCard h3').textContent,'維修紀錄');
+  assert.equal(w.document.querySelector('#faultsCard #addFaultBtn').textContent,'＋新增故障');
+  assert.equal(w.document.querySelector('#repairsCard #addRepairBtn').textContent,'＋ 新增維修紀錄');
   assert.equal(w.document.getElementById('addFaultBtn').disabled,false);
-  assert.equal(w.document.getElementById('addFaultBtn').textContent,'＋新增故障');
-  const rows=[...w.document.querySelectorAll('.repair-entry')];
-  assert.equal(rows.length,2);
-  assert.equal(rows.every(row=>row.querySelector('.repair-edit')?.textContent==='編輯'&&row.querySelector('.repair-delete')?.textContent==='刪除'),true);
-  assert.equal(w.document.querySelector('.fault-chip[data-status="待修"]').textContent,'待修');
-  assert.equal(w.document.querySelector('.fault-chip[data-status="維修"]').textContent,'維修');
+  assert.equal(w.document.getElementById('addRepairBtn').disabled,false);
+  const faultRows=[...w.document.querySelectorAll('#faultList .repair-entry')];
+  const repairRows=[...w.document.querySelectorAll('#repairList .repair-entry')];
+  assert.deepEqual(faultRows.map(row=>row.dataset.id),['11111111-1111-4111-8111-111111111111']);
+  assert.deepEqual(repairRows.map(row=>row.dataset.id),['22222222-2222-4222-8222-222222222222','33333333-3333-4333-8333-333333333333']);
+  assert.equal([...faultRows,...repairRows].every(row=>row.querySelector('.repair-edit')?.textContent==='編輯'&&row.querySelector('.repair-delete')?.textContent==='刪除'),true);
+  assert.equal(w.document.querySelector('#faultList .fault-chip[data-status="待修"]').textContent,'待修');
+  assert.equal(w.document.querySelector('#repairList .fault-chip[data-status="維修"]').textContent,'維修');
+  assert.equal(w.document.querySelector('#faultsCard').textContent.includes('＋ 新增維修紀錄'),false);
+  assert.equal(w.document.querySelector('#repairsCard').textContent.includes('＋新增故障'),false);
   assert.notEqual(w.document.querySelector('[data-equipment-id="N5-01"]').dataset.state,'issue');
   assert.equal(w.document.getElementById('openFaultBadge').textContent,'待處理故障 1');
  }finally{dom.window.close();}
