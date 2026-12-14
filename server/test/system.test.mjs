@@ -68,6 +68,40 @@ test('repairs migrate without changing notes and append independently',async()=>
  const layout=await call('/api/device-layout',undefined,device,'GET');assert.equal(layout.body.positions[0].repairs.length,3);assert.equal(layout.body.positions[0].notes,notes);
 });
 
+test('fault records stay in equipment_repairs and can be edited or deleted',async()=>{
+ const id=randomUUID();
+ const fault={id,date:today,issue:'皮帶斷掉',parts:'',notes:'',cost:null,currency:'TWD',vendor:'南亞皮帶',recorder:'王小明',reporter:'王小明',type:'故障',status:'待修',createdAt:new Date().toISOString()};
+ assert.equal((await call('/api/repairs/VERT-01',{...fault,type:'壞了'})).status,400);
+ assert.equal((await call('/api/repairs/NO-SUCH',fault)).status,404);
+ const created=await call('/api/repairs/VERT-01',fault);assert.equal(created.status,200);
+ assert.equal((await call('/api/repairs/VERT-01',fault)).status,200);
+ assert.equal((await call('/api/repairs/VERT-01',{...fault,issue:'另一種內容'})).status,409);
+ const layout=await call('/api/layout',undefined,key,'GET');
+ const machine=layout.body.positions.find(row=>row.id==='VERT-01');
+ const saved=machine.repairs.find(row=>row.id===id);
+ assert.equal(saved.vendor,'南亞皮帶');assert.equal(saved.type,'故障');assert.equal(saved.status,'待修');assert.equal(saved.issue,'皮帶斷掉');
+ assert.equal(machine.status,'正常');assert.equal(machine.repairs.some(row=>row.type==null),true);
+ const edited={...fault,issue:'皮帶已換',status:'已修復',parts:'皮帶',updatedAt:new Date().toISOString()};
+ assert.equal((await call('/api/repairs/VERT-01/'+id,{...edited,id:randomUUID()},key,'PUT')).status,400);
+ const missing=randomUUID();
+ assert.equal((await call('/api/repairs/VERT-01/'+missing,{...edited,id:missing},key,'PUT')).status,404);
+ assert.equal((await call('/api/repairs/NO-SUCH/'+id,edited,key,'PUT')).status,404);
+ const put=await call('/api/repairs/VERT-01/'+id,edited,key,'PUT');assert.equal(put.status,200);assert.equal(put.body.repair.status,'已修復');
+ assert.equal((await call('/api/repairs/VERT-01/'+id,edited,key,'PUT')).status,200);
+ const again=(await call('/api/layout',undefined,key,'GET')).body.positions.find(row=>row.id==='VERT-01');
+ assert.equal(again.status,'正常');
+ assert.equal(again.repairs.find(row=>row.id===id).vendor,'南亞皮帶');
+ assert.equal(again.repairs.find(row=>row.id===id).parts,'皮帶');
+ const removed=await call('/api/repairs/VERT-01/'+id,undefined,key,'DELETE');
+ assert.equal(removed.status,200);assert.equal(removed.body.deleted,true);
+ const againDeleted=await call('/api/repairs/VERT-01/'+id,undefined,key,'DELETE');
+ assert.equal(againDeleted.status,200);assert.equal(againDeleted.body.deleted,false);
+ assert.equal((await call('/api/layout',undefined,key,'GET')).body.positions.find(row=>row.id==='VERT-01').repairs.some(row=>row.id===id),false);
+ const legacy={id:'legacy-1',date:today,issue:'舊維修已改',parts:'',notes:'',vendor:'原廠商',recorder:'管理員',cost:0,currency:'TWD',createdAt:new Date().toISOString()};
+ assert.equal((await call('/api/repairs/VERT-01/legacy-1',legacy,key,'PUT')).status,200);
+ assert.equal((await call('/api/repairs/VERT-01/legacy-1',undefined,key,'DELETE')).body.deleted,true);
+});
+
 test('shared schedule rules preserve month end, actual cleaning date and disabled machines',()=>{
  assert.equal(addMonths('2026-01-31',1),'2026-02-28');
  const state={baseline:'2026-10-01',settings:{},records:[{machineId:'VERT-01',date:'2026-10-16',createdAt:'2026-10-16T01:00:00Z',items:[{taskId:'CUSTOM-CLEAN',due:'2026-10-20'}]}],reminder:{lead:1}};
@@ -143,6 +177,13 @@ test('gateway forwards device tokens only to scoped endpoints; rejects layout an
  const repair={id:randomUUID(),date:today,issue:'手機維修',parts:'',notes:'',vendor:'',recorder:'主管',cost:0,createdAt:new Date().toISOString()};
  assert.equal((await call('/api/editor-repairs/VERT-01',repair,device,'POST',root)).status,403);
  assert.equal((await call('/api/editor-repairs/VERT-01',repair,edit,'POST',root)).status,200);
+ const editedRepair={...repair,issue:'手機維修已更新',updatedAt:new Date().toISOString()};
+ assert.equal((await call('/api/repairs/VERT-01/'+repair.id,editedRepair,device,'PUT',root)).status,401);
+ assert.equal((await call('/api/editor-repairs/VERT-01/'+repair.id,editedRepair,device,'PUT',root)).status,403);
+ assert.equal((await call('/api/editor-repairs/VERT-01/'+repair.id,editedRepair,edit,'PUT',root)).status,200);
+ assert.equal((await call('/api/repairs/VERT-01/'+repair.id,undefined,device,'DELETE',root)).status,401);
+ assert.equal((await call('/api/editor-repairs/VERT-01/'+repair.id,undefined,device,'DELETE',root)).status,403);
+ assert.equal((await call('/api/editor-repairs/VERT-01/'+repair.id,undefined,edit,'DELETE',root)).status,200);
  const parts={items:[{id:'p1',name:'皮帶',partNo:'BLT-52',stock:5}],expectedRevision:0};
  assert.equal((await call('/api/editor-parts/VERT-01',parts,device,'PUT',root)).status,403);
  assert.equal((await call('/api/parts/VERT-01',parts,device,'PUT',root)).status,401);

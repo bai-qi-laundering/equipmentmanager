@@ -44,7 +44,7 @@ const ensureSchema = async () => {
 let reminderWorker;
 app.use((req, res, next) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET,PUT,POST,OPTIONS');
+  res.setHeader('Access-Control-Allow-Methods', 'GET,PUT,POST,DELETE,OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   if (req.method === 'OPTIONS') return res.sendStatus(204);
   next();
@@ -269,9 +269,26 @@ async function migrateLegacyRepairs(){
   }
  }
 }
+const REPAIR_ID=/^[A-Za-z0-9_-]{1,80}$/;
+const FAULT_STATUS=['待修','處理中','已修復'];
+function taipeiDayNow(){return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei'}).format(new Date());}
+function repairPayloadOk(r,{requireUuid=false}={}){
+ if(!r||typeof r!=='object'||Array.isArray(r))return false;
+ if(requireUuid?!PHOTO_ID.test(String(r.id||'')):!REPAIR_ID.test(String(r.id||'')))return false;
+ if(!inspectionDay(r.date)||r.date>taipeiDayNow())return false;
+ if(typeof r.issue!=='string'||!r.issue.trim()||r.issue.length>4000)return false;
+ if(![r.parts,r.notes,r.vendor,r.recorder].every(v=>typeof v==='string'&&v.length<=4000))return false;
+ if(r.cost!==null&&(!Number.isFinite(r.cost)||r.cost<0))return false;
+ if(!Number.isFinite(Date.parse(r.createdAt)))return false;
+ if(r.type!==undefined&&r.type!=='故障'&&r.type!=='維修')return false;
+ if(r.status!==undefined&&!FAULT_STATUS.includes(r.status))return false;
+ if(r.reporter!==undefined&&(typeof r.reporter!=='string'||r.reporter.length>200))return false;
+ if(r.updatedAt!==undefined&&!Number.isFinite(Date.parse(r.updatedAt)))return false;
+ return true;
+}
 const saveRepair=async(req,res)=>{
  const r=req.body, equipmentId=String(req.params.equipmentId);
- if(!r||!PHOTO_ID.test(r.id||'')||!inspectionDay(r.date)||r.date>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei'}).format(new Date())||typeof r.issue!=='string'||!r.issue.trim()||r.issue.length>4000||![r.parts,r.notes,r.vendor,r.recorder].every(v=>typeof v==='string'&&v.length<=4000)||(r.cost!==null&&(!Number.isFinite(r.cost)||r.cost<0))||!Number.isFinite(Date.parse(r.createdAt)))return res.status(400).json({error:'invalid_repair'});
+ if(!repairPayloadOk(r,{requireUuid:true}))return res.status(400).json({error:'invalid_repair'});
  try{
   const exists=await pool.query('SELECT 1 FROM equipment WHERE id=$1',[equipmentId]);if(!exists.rowCount)return res.status(404).json({error:'equipment_not_found'});
   const saved=await pool.query('INSERT INTO equipment_repairs(equipment_id,id,data) VALUES($1,$2,$3::jsonb) ON CONFLICT DO NOTHING RETURNING id',[equipmentId,r.id,JSON.stringify(r)]);
@@ -279,8 +296,31 @@ const saveRepair=async(req,res)=>{
   res.json({ok:true,id:r.id,repairVersion:1});
  }catch{res.status(500).json({error:'repair_save_failed'});}
 };
+const updateRepair=async(req,res)=>{
+ const equipmentId=String(req.params.equipmentId),id=String(req.params.id),r=req.body;
+ if(!repairPayloadOk(r)||r.id!==id)return res.status(400).json({error:'invalid_repair'});
+ try{
+  const exists=await pool.query('SELECT 1 FROM equipment WHERE id=$1',[equipmentId]);if(!exists.rowCount)return res.status(404).json({error:'equipment_not_found'});
+  const saved=await pool.query('UPDATE equipment_repairs SET data=$3::jsonb WHERE equipment_id=$1 AND id=$2 RETURNING id',[equipmentId,id,JSON.stringify(r)]);
+  if(!saved.rowCount)return res.status(404).json({error:'repair_not_found'});
+  res.json({ok:true,id,repairVersion:1,repair:r});
+ }catch{res.status(500).json({error:'repair_save_failed'});}
+};
+const deleteRepair=async(req,res)=>{
+ const equipmentId=String(req.params.equipmentId),id=String(req.params.id);
+ if(!REPAIR_ID.test(id))return res.status(400).json({error:'invalid_repair'});
+ try{
+  const exists=await pool.query('SELECT 1 FROM equipment WHERE id=$1',[equipmentId]);if(!exists.rowCount)return res.status(404).json({error:'equipment_not_found'});
+  const removed=await pool.query('DELETE FROM equipment_repairs WHERE equipment_id=$1 AND id=$2 RETURNING id',[equipmentId,id]);
+  res.json({ok:true,id,deleted:removed.rowCount>0,repairVersion:1});
+ }catch{res.status(500).json({error:'repair_delete_failed'});}
+};
 app.post('/api/repairs/:equipmentId',saveRepair);
 app.post('/api/editor-repairs/:equipmentId',requireEnrolledDevice,requireDeviceEditor,saveRepair);
+app.put('/api/repairs/:equipmentId/:id',updateRepair);
+app.put('/api/editor-repairs/:equipmentId/:id',requireEnrolledDevice,requireDeviceEditor,updateRepair);
+app.delete('/api/repairs/:equipmentId/:id',deleteRepair);
+app.delete('/api/editor-repairs/:equipmentId/:id',requireEnrolledDevice,requireDeviceEditor,deleteRepair);
 
 const loadDeviceLayout=async (req, res) => {
   try {
