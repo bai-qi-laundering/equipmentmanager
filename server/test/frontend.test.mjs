@@ -35,7 +35,7 @@ async function setup(manager=false){
 test('employee interface preserves map, disables equipment edits and submits through scoped route',async()=>{
  const {dom,w,h,calls,remote}=await setup();
  try{
-  assert.equal(w.document.querySelectorAll('.map-hotspot').length,41);
+  assert.equal(w.document.querySelectorAll('.map-hotspot').length,42);
   assert.equal(h.view.scale,Math.min(370/1024,530/1536));
   assert.equal(await h.loadRemoteLayout(),true);assert.equal(h.groups.get('VERT-01').userData.name,'NAS 洗衣機');
   h.openPanel(h.groups.get('VERT-01'));assert.equal(w.document.getElementById('eqName').disabled,true);assert.equal(w.document.getElementById('saveEqBtn').disabled,true);assert.equal(w.document.getElementById('addRepairBtn').disabled,true);assert.equal(w.document.getElementById('addFaultBtn').disabled,true);assert.equal(w.document.getElementById('addFaultGlobal').disabled,true);
@@ -115,7 +115,7 @@ test('3D is the default view and falls back to the flat map without three.js',as
   assert.match(html,/vendor\/three-0\.128\.0\.min\.js/);
   assert.match(html,/vendor\/OrbitControls-0\.128\.0\.js/);
   assert.doesNotMatch(html,/cdn\.tailwindcss\.com/);
-  assert.equal(w.document.querySelectorAll('.map-hotspot').length,41);
+  assert.equal(w.document.querySelectorAll('.map-hotspot').length,42);
   assert.ok(w.document.getElementById('factory3d'));
   assert.ok(w.document.getElementById('view3dBtn'));
   assert.ok(w.document.getElementById('viewTopBtn'));
@@ -145,4 +145,48 @@ test('3D is the default view and falls back to the flat map without three.js',as
   assert.equal(w.document.body.textContent.includes('RPM'),false);
   assert.equal(w.document.body.textContent.includes('核心溫度'),false);
  }finally{dom.window.close();}
+});
+
+test('ES4 is a separate finishing machine and IRT keeps the side next to N5', async () => {
+ const {dom, w, h} = await setup(true);
+ try {
+  const spot = id => w.document.querySelector(`.map-hotspot[data-equipment-id="${id}"]`);
+  const box = el => ({left: parseFloat(el.style.left), top: parseFloat(el.style.top), width: parseFloat(el.style.width), height: parseFloat(el.style.height)});
+  const n5 = box(spot('N5-01')), irt = box(spot('IRT-01')), es4 = box(spot('ES4-01'));
+  assert.equal(spot('ES4-01').getAttribute('aria-label'), 'ES4');
+  assert.equal(h.groups.get('ES4-01').userData.kind, 'lineES4');
+  assert.equal(h.groups.get('ES4-01').userData.type, '燙床設備');
+  assert.ok(n5.top + n5.height <= irt.top);
+  assert.equal(irt.top + irt.height, es4.top);
+  assert.equal(irt.height, 194);
+  assert.equal(es4.height, 97);
+  assert.ok(h.groups.get('IRT-01').position.z < h.groups.get('ES4-01').position.z);
+  assert.equal(h.groups.get('N5-01').position.z < h.groups.get('IRT-01').position.z, true);
+  w.document.querySelector('.item[data-category="finishing"]').click();
+  assert.ok(w.document.querySelector('#categoryRows [data-equipment-id="ES4-01"]'));
+  assert.ok(w.document.querySelector('#categoryRows [data-equipment-id="IRT-01"]'));
+  const search = w.document.getElementById('search');
+  search.value = 'ES4';
+  search.dispatchEvent(new w.Event('input'));
+  assert.equal(h.groups.get('ES4-01').visible, true);
+  assert.equal(h.groups.get('IRT-01').visible, false);
+  assert.equal(h.groups.get('N5-01').visible, false);
+  search.value = '';
+  search.dispatchEvent(new w.Event('input'));
+  spot('ES4-01').dispatchEvent(new w.MouseEvent('click', {bubbles: true, detail: 0}));
+  assert.equal(w.document.getElementById('dashName').textContent, 'ES4');
+  assert.match(w.document.querySelector('#equipDash .dash-art img').getAttribute('src'), /finishing\.png/);
+  assert.equal(w.document.querySelector('#dashFaultList').textContent.includes('尚無故障紀錄'), true);
+  assert.equal(w.document.querySelector('#dashRepairList').textContent.includes('尚無維修紀錄'), true);
+  assert.ok(w.document.getElementById('dashAddFault'));
+  assert.ok(w.document.getElementById('dashAddRepair'));
+  assert.ok(w.document.querySelector('#equipDash .dash-parts'));
+  w.document.getElementById('dashEdit').click();
+  assert.equal(w.document.getElementById('pn').textContent, 'ES4');
+  assert.equal(w.document.getElementById('eqId').textContent, 'ES4-01');
+  assert.equal(w.document.getElementById('addFaultBtn').disabled, false);
+  assert.equal(w.document.getElementById('addRepairBtn').disabled, false);
+  assert.equal(h.groups.get('IRT-01').userData.name, 'IRT');
+  assert.equal(h.groups.get('IRT-01').userData.repairs.length, 0);
+ } finally { dom.window.close(); }
 });
