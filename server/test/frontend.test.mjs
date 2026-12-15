@@ -11,6 +11,10 @@ async function setup(manager=false){
  const dom=new JSDOM(html,{url:'https://bai-qi-laundering.github.io/equipmentmanager/',runScripts:'outside-only',pretendToBeVisual:true});
  const w=dom.window,calls=[],remote=[];
  w.Headers=Headers;w.AbortController=AbortController;w.TextEncoder=TextEncoder;w.structuredClone=structuredClone;
+ if(w.HTMLDialogElement&&!w.HTMLDialogElement.prototype.showModal){
+  w.HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','');};
+  w.HTMLDialogElement.prototype.close=function(){this.removeAttribute('open');this.dispatchEvent(new w.Event('close'));};
+ }
  w.indexedDB=new IDBFactory();w.IntersectionObserver=class{observe(){}unobserve(){}disconnect(){}};
  w.matchMedia=()=>({matches:false,addEventListener(){}});w.setInterval=()=>0;w.setTimeout=()=>0;
  const vp=w.document.getElementById('flatViewport');Object.defineProperty(vp,'clientWidth',{value:390});Object.defineProperty(vp,'clientHeight',{value:550});
@@ -18,6 +22,7 @@ async function setup(manager=false){
  else w.localStorage.setItem('baiqiPushMemberV2',JSON.stringify({id:'memberone',name:'測試員工',deviceToken:'b'.repeat(64)}));
  w.fetch=async(url,opts={})=>{
   const path=new URL(url).pathname,method=opts.method||'GET';calls.push({path,method,headers:opts.headers,body:opts.body});
+  if(path.includes('repair-photos')||path.endsWith('/photos'))return Response.json({ok:true,repairPhotoVersion:1,photos:[],added:[]});
   if(path.includes('repairs/'))return Response.json({ok:true,id:'repair',deleted:true,repairVersion:1});
   if(path.endsWith('layout'))return Response.json({syncVersion:2,repairVersion:1,positions:[{id:'VERT-01',name:'NAS 洗衣機',type:'洗衣設備',kind:'vertical',x:193,z:-101,status:'正常',cleaning_cycle_days:7,notes:'',version:'1',repairs:[]}]});
   if(path.endsWith('inspection-sync')){
@@ -27,7 +32,7 @@ async function setup(manager=false){
   throw Error('unexpected request '+path);
  };
  const context=dom.getInternalVMContext();
- const m=new vm.SourceTextModule(source+`\nglobalThis.hooks={groups,view,canManage,loadRemoteLayout,openPanel,openInspection,editInspection,syncInspectionNas,apiFetch,renderMapStatus,getState:()=>inspectionState,getPositionData,rememberScenePose,layoutToScene,setViewMode,factory3dReady};`,{context});
+ const m=new vm.SourceTextModule(source+`\nglobalThis.hooks={groups,view,canManage,loadRemoteLayout,openPanel,openInspection,editInspection,syncInspectionNas,apiFetch,prepareRepairPhoto,renderMapStatus,getState:()=>inspectionState,getPositionData,rememberScenePose,layoutToScene,setViewMode,factory3dReady};`,{context});
  await m.link(()=>new vm.SourceTextModule(rules,{context}));await m.evaluate();
  return {dom,w,h:w.hooks,calls,remote};
 }
@@ -73,6 +78,11 @@ test('a QR editor uses scoped write routes and role refresh can remove edit acce
   assert.equal(calls.at(-1).path,'/api/editor-repairs/VERT-01/legacy-1');
   assert.equal(calls.at(-1).method,'DELETE');
   assert.equal(calls.at(-1).headers.get('Authorization'),'Bearer '+'b'.repeat(64));
+  const photoId='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  await h.apiFetch('https://fileserver.tailbb066f.ts.net:8443/api/repairs/VERT-01/'+photoId+'/photos',{method:'POST',body:'photo'});
+  assert.equal(calls.at(-1).path,'/api/editor-repairs/VERT-01/'+photoId+'/photos');
+  await h.apiFetch('https://fileserver.tailbb066f.ts.net:8443/api/repair-photos/'+photoId+'/thumbnail');
+  assert.equal(calls.at(-1).path,'/api/device-repair-photos/'+photoId+'/thumbnail');
   const normalFetch=w.fetch;w.fetch=async(url,opts)=>{const r=await normalFetch(url,opts);const j=await r.json();return Response.json({...j,canEdit:false});};
   await h.loadRemoteLayout();assert.equal(h.canManage(),false);assert.equal(w.document.getElementById('eqName').disabled,true);
   assert.equal(w.document.querySelector('[data-management-access]'),null);
@@ -106,6 +116,28 @@ test('fault and repair rows both have edit and delete controls',async()=>{
   assert.equal(w.document.querySelector('#repairsCard').textContent.includes('＋新增故障'),false);
   assert.notEqual(w.document.querySelector('[data-equipment-id="N5-01"]').dataset.state,'issue');
   assert.equal(w.document.getElementById('openFaultBadge').textContent,'待處理故障 1');
+  const access='ab'.repeat(32);
+  root.userData.serverRepairs[0].photos=[
+   {id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',url:'https://fileserver.tailbb066f.ts.net:8443/api/repair-photos/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/image?access='+access,thumbnailUrl:'https://fileserver.tailbb066f.ts.net:8443/api/repair-photos/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/thumbnail?access='+access,createdAt:'2026-12-13T00:00:00.000Z',by:'王小明'},
+   {id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',url:'https://fileserver.tailbb066f.ts.net:8443/api/repair-photos/bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb/image?access='+access,thumbnailUrl:'https://fileserver.tailbb066f.ts.net:8443/api/repair-photos/bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb/thumbnail?access='+access,createdAt:'2026-12-13T00:01:00.000Z',by:''}
+  ];
+  h.openPanel(root);
+  const thumbs=[...w.document.querySelectorAll('#faultList .repair-photo-open')];
+  assert.equal(thumbs.length,2);
+  assert.equal(thumbs[0].querySelector('img').getAttribute('src').includes('/thumbnail?access='),true);
+  thumbs[0].click();
+  assert.equal(w.document.getElementById('photoViewer').open,true);
+  assert.equal(w.document.getElementById('photoViewerCount').textContent,'1 / 2');
+  assert.match(w.document.getElementById('photoViewerImage').getAttribute('src'),/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\/image/);
+  w.document.getElementById('photoViewerNext').click();
+  assert.equal(w.document.getElementById('photoViewerCount').textContent,'2 / 2');
+  assert.match(w.document.getElementById('photoViewerImage').getAttribute('src'),/bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb\/image/);
+  w.document.getElementById('photoViewer').dispatchEvent(new w.KeyboardEvent('keydown',{key:'ArrowLeft'}));
+  assert.equal(w.document.getElementById('photoViewerCount').textContent,'1 / 2');
+  const small=new w.File([new Uint8Array(80)],'a.jpg',{type:'image/jpeg'});
+  assert.equal(await h.prepareRepairPhoto(small),small);
+  const huge=new w.File([new Uint8Array(25*1024*1024+1)],'big.jpg',{type:'image/jpeg'});
+  await assert.rejects(()=>h.prepareRepairPhoto(huge),/25MB/);
  }finally{dom.window.close();}
 });
 

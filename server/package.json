@@ -7,8 +7,11 @@
     "test": "node --experimental-test-module-mocks --experimental-vm-modules --test test/*.test.mjs"
   },
   "dependencies": {
+    "busboy": "^1.6.0",
     "express": "^5.1.0",
+    "heic-convert": "^2.1.0",
     "pg": "^8.16.3",
+    "sharp": "^0.35.6",
     "web-push": "^3.6.7"
   },
   "devDependencies": {
