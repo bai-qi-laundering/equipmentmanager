@@ -7,6 +7,7 @@ export const INVENTORY_MACHINE_MAP={
  '烘乾機PFX-120':['DRY-01','DRY-02','DRY-03','DRY-04','DRY-05'],
  '滾輪平燙機IRT-33UA':['IRT-01'],
  '撐開機ES3':['IRT-01'],
+ '撐開機ES4':['ES4-01'],
  '撐開機ES4B':['SMF-01'],
  'SMF-14-30':['SMF-01'],
  '堆疊機N5':['N5-01'],
