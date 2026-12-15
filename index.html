@@ -163,6 +163,8 @@ body.panel-open .equipment-tools{display:none}
 .repair-entry-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.fault-chip{display:inline-flex;align-items:center;min-height:28px;border-radius:999px;padding:4px 10px;font-size:13px;font-weight:800}
 .fault-chip[data-status="待修"]{background:#7f1d1d;color:#fecaca}.fault-chip[data-status="處理中"]{background:#78350f;color:#fde68a}.fault-chip[data-status="已修復"]{background:#064e3b;color:#a7f3d0}.fault-chip[data-status="維修"]{background:#1e3a5f;color:#bae6fd}
 .repair-row-actions{display:flex;gap:8px;margin-top:8px}.repair-row-actions button{flex:1;min-height:44px;font-size:16px}.repair-delete{border-color:#fca5a5;color:#fecaca}
+.repair-photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px;margin:8px 0 4px}.repair-photo-grid button{display:block;width:100%;padding:0;border:1px solid #31516a;border-radius:10px;overflow:hidden;background:#0b1b2b;min-height:76px;position:relative}.repair-photo-grid img{display:block;width:100%;height:76px;object-fit:cover;background:#10283c}.repair-photo-grid button span{position:absolute;left:4px;right:4px;bottom:4px;font-size:11px;color:#e2e8f0;background:#071421cc;border-radius:6px;padding:2px 4px}
+.repair-photo-pick{display:flex;align-items:center;justify-content:center;position:relative;margin:8px 0 0;min-height:44px;border:1px dashed #3d7ea8;border-radius:12px;color:#d7eefe;font-weight:800;cursor:pointer}.repair-photo-pick input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
 #faultGlobalBar{position:fixed;z-index:33;left:14px;top:156px;display:flex;flex-direction:column;align-items:flex-start;gap:8px;max-width:min(280px,calc(100% - 28px))}#addFaultGlobal{min-height:44px;padding:8px 14px;font-size:16px;font-weight:800}#openFaultBadge{display:inline-flex;align-items:center;min-height:36px;padding:4px 10px;border-radius:999px;background:#7f1d1d;color:#fee2e2;font-size:14px;font-weight:800;white-space:nowrap}
 #repairDialog{width:min(480px,calc(100vw - 24px));max-height:min(92dvh,900px);overflow:auto;border:1px solid #577c9b;border-radius:16px;background:#071421;color:#e2e8f0;padding:16px}#repairDialog::backdrop{background:#000b}
 #repairDialog label{display:block;margin:12px 0 6px;color:#9ec4dc;font-size:16px;font-weight:700}#repairDialog input,#repairDialog select,#repairDialog textarea{width:100%;box-sizing:border-box;font-size:16px;min-height:44px;background:#071a2d;border:1px solid #245b88;border-radius:10px;color:#fff;padding:10px 12px}#repairDialog textarea{min-height:88px;resize:vertical}
@@ -173,7 +175,7 @@ body.panel-open .equipment-tools{display:none}
 </style><style>
 .equipment-category-icon{display:block;flex:none;width:62px;height:62px;background-image:url('equipment-category-icons-v13.svg');background-size:300% 200%;background-repeat:no-repeat}.palette .item{height:94px!important;flex-basis:104px!important;width:104px!important}.items{height:100px!important}.palette{height:142px!important}.palette .item span:last-child{font-size:12px}.palette{overflow:hidden}#flatViewport{bottom:182px}.map-tools{bottom:152px!important}
 .ins-photo-section{margin-top:16px;padding-top:14px;border-top:1px solid #d5e2ed}.ins-photo-actions{display:flex;gap:10px;flex-wrap:wrap}#inspectionOverlay .ins-photo-pick{display:flex;align-items:center;justify-content:center;position:relative;margin:0;padding:12px 16px;border:1px solid #74a8cd;border-radius:12px;background:#eef7ff;color:#174d74;font-weight:700;min-height:48px;cursor:pointer}.ins-photo-pick input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}.ins-photo-section>small{display:block;margin:9px 0}.ins-photo-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.ins-photo-tile{min-width:0;background:#f4f8fb;border:1px solid #cedfea;border-radius:12px;padding:7px}#inspectionOverlay .ins-photo-open{display:block;width:100%;border:0;background:transparent;padding:0;text-align:left}.ins-photo-open img{display:block;width:100%;height:104px;object-fit:cover;border-radius:7px;background:#dfe9f1}.ins-photo-open span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;margin-top:5px}.ins-photo-tile small{display:block;color:#456580;font-size:11px;line-height:1.5;margin-top:5px}.ins-photo-row{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}#inspectionOverlay .ins-photo-row button{padding:6px;font-size:11px;min-height:36px}.ins-photo-message{color:#246b98;font-size:13px;margin-top:8px}.ins-history-item{padding:12px 0;border-top:1px solid #e1eaf1}
-#photoViewer{pointer-events:auto;padding:12px;border:1px solid #577c9b;border-radius:16px;background:#071421;color:white;width:min(940px,calc(100vw - 20px));max-height:92dvh}#photoViewer::backdrop{background:#000b}#photoViewer header{display:flex;justify-content:space-between;align-items:center;gap:12px}#photoViewerImage{display:block;max-width:100%;max-height:74dvh;object-fit:contain;margin:12px auto}#photoViewerState{color:#bdd1e2;text-align:center}
+#photoViewer{pointer-events:auto;padding:12px;border:1px solid #577c9b;border-radius:16px;background:#071421;color:white;width:min(940px,calc(100vw - 20px));max-height:92dvh}#photoViewer::backdrop{background:#000b}#photoViewer header{display:flex;justify-content:space-between;align-items:center;gap:12px}#photoViewerCount{color:#d7e7f5;font-weight:800}#photoViewerStage{position:relative;display:flex;align-items:center;justify-content:center;touch-action:pan-y}#photoViewerImage{display:block;max-width:100%;max-height:74dvh;object-fit:contain;margin:12px auto}#photoViewerPrev,#photoViewerNext{position:absolute;top:50%;transform:translateY(-50%);z-index:2;min-width:44px;min-height:44px;border-radius:999px;background:#071421e6;color:#fff;border:1px solid #7eb4d4;font-size:22px;font-weight:800}#photoViewerPrev{left:0}#photoViewerNext{right:0}#photoViewerPrev:disabled,#photoViewerNext:disabled{opacity:.35}#photoViewerState{color:#bdd1e2;text-align:center}
 @media(max-width:450px){.ins-photo-grid{gap:6px}.ins-photo-tile{padding:5px}.ins-photo-open img{height:80px}}
 </style><style>
 .map-hotspot::after{position:absolute;right:2px;top:2px;border-radius:10px;padding:3px 6px;color:white;font-size:12px;line-height:1.2;background:#9a5a13;white-space:nowrap;pointer-events:none}
@@ -232,12 +234,14 @@ body.panel-open .equipment-tools{display:none}
 <p id="repairCostHint" class="muted">費用只供查看，不會記入損益表。</p>
 <label id="repairVendorLabel" for="repairVendor">維修廠商</label><input id="repairVendor" maxlength="200" placeholder="可留白">
 <label id="repairRecorderLabel" for="repairRecorder">記錄人</label><input id="repairRecorder" maxlength="100" placeholder="可留白">
+<label for="repairPhotoInput">照片</label><div id="repairPhotoGrid" class="repair-photo-grid"></div><label class="repair-photo-pick">＋ 加入照片<input id="repairPhotoInput" type="file" accept="image/*,.heic,.heif" multiple></label>
+<p id="repairPhotoHint" class="muted">可一次選多張。上傳前會縮小到最長邊 2000 像素；單張上限 25MB，每筆最多 30 張。手機無法預先轉換的 HEIC 會原檔上傳，由 NAS 轉成 JPEG。</p>
 <div class="repair-actions"><button id="cancelRepairBtn" type="button">取消</button><button id="saveRepairBtn" type="submit">儲存紀錄</button></div>
 </form></dialog><div class="card" id="inspectionMini"><button id="inspectionMachineEntry">開啟此機台查檢清單</button></div></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <button id="inspectionEntry">✓ 查檢清單</button><section id="inspectionOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="inspectionTitle"><header class="ins-header"><button id="inspectionBack">返回地圖</button><h2 id="inspectionTitle">設備查檢清單</h2><button id="inspectionSettingsBtn">設定／備份</button></header><div class="ins-sync"><span id="inspectionSyncStatus">正在連接 NAS…</span> <button id="inspectionSyncBtn" type="button">同步 NAS</button> <button id="inspectionConflictBtn" type="button" hidden>處理版本衝突</button></div><main id="inspectionContent"></main><footer id="inspectionSaveBar" hidden><b id="inspectionProgress">已查檢 0 項</b><button id="inspectionSubmit" class="ins-primary">確認送出查檢</button></footer></section>
 <section id="categoryDrawer" hidden role="dialog" aria-labelledby="categoryTitle"><header><h2 id="categoryTitle">設備清單</h2><button id="categoryClose" aria-label="關閉設備清單">×</button></header><div id="categoryRows"></div></section>
-<dialog id="photoViewer" aria-labelledby="photoViewerTitle"><header><b id="photoViewerTitle">查檢照片</b><button id="photoViewerClose" type="button">關閉 ×</button></header><p id="photoViewerState" role="status"></p><img id="photoViewerImage" alt="查檢照片大圖"></dialog>
+<dialog id="photoViewer" aria-labelledby="photoViewerTitle"><header><b id="photoViewerTitle">查檢照片</b><span id="photoViewerCount" hidden></span><button id="photoViewerClose" type="button">關閉 ×</button></header><p id="photoViewerState" role="status"></p><div id="photoViewerStage"><button id="photoViewerPrev" type="button" hidden aria-label="上一張">‹</button><img id="photoViewerImage" alt="查檢照片大圖" referrerpolicy="no-referrer"><button id="photoViewerNext" type="button" hidden aria-label="下一張">›</button></div></dialog>
 <dialog id="partsDialog" aria-labelledby="partsTitle"><form id="partsForm" novalidate><header><div><b id="partsTitle">零件備品</b><small id="partsSub"></small></div><button type="button" id="partsCancelX" aria-label="關閉零件備品">×</button></header><p class="parts-hint">看板只顯示「名稱＋庫存量」，點名稱才會展開料號、規格、供應商、存放位置。料號填庫存系統的「物品編號」（例如 A-1），庫存量就會由庫存系統自動帶入。</p><p class="parts-hint" id="partsInvNote"></p><div id="partsRows"></div><div class="parts-tools"><button type="button" id="partsAdd">＋ 新增零件</button><span class="parts-gap"></span><button type="button" id="partsExport">匯出全部設備 CSV</button><label class="parts-import">匯入 CSV<input type="file" id="partsImport" accept=".csv,text/csv"></label></div><p id="partsStatus" role="status"></p><footer><button type="button" id="partsCancel">取消</button><button type="submit" id="partsSave" class="parts-primary">儲存到 NAS</button></footer></form></dialog>
 <script src="./vendor/three-0.128.0.min.js" defer></script>
 <script src="./vendor/OrbitControls-0.128.0.js" defer></script>
@@ -265,8 +269,8 @@ async function apiFetch(url,options={}){
   if(member&&/^[a-f0-9]{64}$/i.test(member.deviceToken||'')){
    const parsed=new URL(url,API_BASE);
    const path=parsed.pathname;
-   const editorWrite=member.canEdit===true&&((method==='PUT'&&(path==='/api/layout'||/^\/api\/parts\/[^/]+$/.test(path)||/^\/api\/repairs\/[^/]+\/[^/]+$/.test(path)))||(method==='POST'&&(path==='/api/inspection-sync'||/^\/api\/repairs\/[^/]+$/.test(path)))||(method==='DELETE'&&/^\/api\/repairs\/[^/]+\/[^/]+$/.test(path)));
-   if(editorWrite||(method==='GET'&&(path==='/api/layout'||path==='/api/parts'||path==='/api/inspection-sync'||/^\/api\/checklists\/[^/]+$/.test(path)||/^\/api\/checklist-photos\/[^/]+\/(?:thumbnail|image)$/.test(path)))||(method==='POST'&&['/api/inspection-sync','/api/checklist-photos'].includes(path))){
+   const editorWrite=member.canEdit===true&&((method==='PUT'&&(path==='/api/layout'||/^\/api\/parts\/[^/]+$/.test(path)||/^\/api\/repairs\/[^/]+\/[^/]+$/.test(path)))||(method==='POST'&&(path==='/api/inspection-sync'||/^\/api\/repairs\/[^/]+$/.test(path)||/^\/api\/repairs\/[^/]+\/[^/]+\/photos$/.test(path)))||(method==='DELETE'&&/^\/api\/repairs\/[^/]+\/[^/]+$/.test(path)));
+   if(editorWrite||(method==='GET'&&(path==='/api/layout'||path==='/api/parts'||path==='/api/inspection-sync'||/^\/api\/checklists\/[^/]+$/.test(path)||/^\/api\/checklist-photos\/[^/]+\/(?:thumbnail|image)$/.test(path)||/^\/api\/repair-photos\/[^/]+\/(?:thumbnail|image)$/.test(path)))||(method==='POST'&&['/api/inspection-sync','/api/checklist-photos'].includes(path))){
     parsed.pathname=path.replace(/^\/api\//,editorWrite?'/api/editor-':'/api/device-');
     target=parsed.href;
     headers.set('Authorization','Bearer '+member.deviceToken);
@@ -358,7 +362,7 @@ function decodeEquipmentMetadata(root,value){
  root.userData.metadataEnvelope=data;root.userData.notes=data?data.notes:text;root.userData.vendor=data&&typeof data.vendor==='string'?data.vendor:'';root.userData.repairs=data?data.repairs.filter(r=>r&&typeof r==='object'&&typeof r.id==='string'):[];
 }
 function encodeEquipmentMetadata(root){const d=root.userData;if(!d.metadataEnvelope&&!d.vendor&&!d.repairs?.length)return d.notes||'';return EQUIPMENT_METADATA_PREFIX+JSON.stringify({...d.metadataEnvelope,version:1,notes:d.notes||'',vendor:d.vendor||'',repairs:d.repairs||[]});}
-let faultLimit=20,repairLimit=20,repairEquipmentId=null,repairEditingId=null,repairMode='repair';
+let faultLimit=20,repairLimit=20,repairEquipmentId=null,repairEditingId=null,repairMode='repair',repairPhotoFiles=[];
 const REPAIR_QUEUE='factory-repair-pending-v1';
 let pendingRepairs=[],repairSyncBusy=false,repairQueueError=false;
 try{pendingRepairs=JSON.parse(localStorage.getItem(REPAIR_QUEUE)||'[]');if(!Array.isArray(pendingRepairs))throw Error();}catch{repairQueueError=true;}
@@ -382,7 +386,7 @@ async function syncPendingRepairs(){
    const list=root.userData.serverRepairs||=[];
    const at=list.findIndex(record=>record&&record.id===item.record.id);
    if(action==='delete'){if(at>=0)list.splice(at,1);}
-   else if(at>=0)list[at]=item.record;
+   else if(at>=0){const photos=list[at].photos;list[at]=Array.isArray(photos)&&photos.length&&!item.record.photos?{...item.record,photos}:item.record;}
    else list.push(item.record);
   }
   const index=pendingRepairs.findIndex(pending=>pending.equipmentId===item.equipmentId&&pending.record?.id===item.record.id&&(pending.action||'create')===action);
@@ -432,6 +436,21 @@ function repairMoneyText(records){
  const sum=records.reduce((n,r)=>n+(repairAmount(r)??0),0),unknown=records.filter(r=>repairAmount(r)===null).length;
  return `已填金額合計 NT$ ${sum.toLocaleString('zh-TW',{maximumFractionDigits:2})}${unknown?' · '+unknown+' 筆價格未填':''}`;
 }
+function repairPhotoList(record){
+ return Array.isArray(record?.photos)?record.photos.filter(photo=>photo&&typeof photo.id==='string'&&/^[-a-f0-9]{36}$/i.test(photo.id)&&(photo.url||photo.thumbnailUrl)).slice(0,30):[];
+}
+function repairPhotoButton(photo,index,photos){
+ const button=document.createElement('button');button.type='button';button.className='repair-photo-open';button.dataset.repairPhotoIndex=String(index);
+ button.setAttribute('aria-label','查看照片 '+(index+1));
+ const img=document.createElement('img');img.alt='照片縮圖 '+(index+1);img.decoding='async';img.loading='lazy';img.referrerPolicy='no-referrer';img.src=photo.thumbnailUrl||photo.url;
+ button.append(img);button.onclick=event=>{event.preventDefault();event.stopPropagation();openRepairPhotoViewer(photos,index);};return button;
+}
+function appendRepairPhotos(item,record){
+ const photos=repairPhotoList(record);if(!photos.length)return;
+ const grid=document.createElement('div');grid.className='repair-photo-grid';
+ photos.forEach((photo,index)=>grid.append(repairPhotoButton(photo,index,photos)));
+ item.append(grid);
+}
 function appendRecordRow(list,record,root){
  const item=document.createElement('article');item.className='repair-entry';item.dataset.id=record.id;
  const head=document.createElement('div');head.className='repair-entry-head';
@@ -446,6 +465,7 @@ function appendRecordRow(list,record,root){
   if(!value)continue;
   const p=document.createElement('p');p.textContent=label+'：'+String(value);item.append(p);
  }
+ appendRepairPhotos(item,record);
  const actions=document.createElement('div');actions.className='repair-row-actions';
  const manageable=canManage();
  for(const [className,text] of [['repair-edit','編輯'],['repair-delete','刪除']]){
@@ -482,7 +502,7 @@ function fillRepairEquipment(selectedId){
  for(const machine of machines){const option=document.createElement('option');option.value=machine.id;option.textContent=machine.name+'（'+machine.id+'）';select.append(option);}
  select.value=[...select.options].some(option=>option.value===selectedId)?selectedId||'':'';
 }
-function closeRepairDialog(){const dialog=document.getElementById('repairDialog');if(dialog?.open)dialog.close();repairEquipmentId=null;repairEditingId=null;}
+function closeRepairDialog(){const dialog=document.getElementById('repairDialog');if(dialog?.open)dialog.close();repairEquipmentId=null;repairEditingId=null;repairPhotoFiles=[];}
 function openRepairEditor({mode='fault',equipmentId='',record=null}={}){
  if(!canManage())return toast('請由管理員新增或修改故障與維修紀錄');
  const fault=record?isFault(record):mode==='fault';
@@ -510,8 +530,60 @@ function openRepairEditor({mode='fault',equipmentId='',record=null}={}){
  document.getElementById('repairCost').value=record&&repairAmount(record)!==null?String(record.cost):'';
  document.getElementById('repairVendor').value=record?.vendor||(!record&&equipmentId?groups.get(equipmentId)?.userData.vendor||'':'');
  document.getElementById('repairRecorder').value=fault?'':(record?.recorder||'');
+ repairPhotoFiles=[];renderRepairPhotoChooser(record);
  const dialog=document.getElementById('repairDialog');if(!dialog.open)dialog.showModal();
  document.getElementById('repairIssue').focus();
+}
+function renderRepairPhotoChooser(record){
+ const grid=document.getElementById('repairPhotoGrid');if(!grid)return;grid.replaceChildren();
+ const saved=repairPhotoList(record);
+ saved.forEach((photo,index)=>grid.append(repairPhotoButton(photo,index,saved)));
+ for(const file of repairPhotoFiles){
+  const button=document.createElement('button');button.type='button';button.disabled=true;button.setAttribute('aria-label','待上傳照片');
+  const img=document.createElement('img');img.alt='待上傳照片';const url=URL.createObjectURL(file);img.src=url;img.onload=()=>URL.revokeObjectURL(url);
+  const cap=document.createElement('span');cap.textContent='待上傳';button.append(img,cap);grid.append(button);
+ }
+}
+async function prepareRepairPhoto(file){
+ if(!file||file.size>25*1024*1024)throw Error('單張照片超過 25MB');
+ const type=String(file.type||'');
+ if(type&&!type.startsWith('image/'))throw Error('請選擇照片');
+ if(type==='image/svg+xml')throw Error('請選擇照片');
+ try{
+  if(typeof createImageBitmap!=='function')return file;
+  const bitmap=await createImageBitmap(file,{imageOrientation:'from-image'});
+  try{
+   const edge=Math.max(bitmap.width,bitmap.height)||1,scale=Math.min(1,2000/edge),canvas=document.createElement('canvas');
+   canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+   canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);
+   const blob=await canvasJpeg(canvas,.8);canvas.width=canvas.height=1;
+   return new File([blob],'photo.jpg',{type:'image/jpeg'});
+  }finally{bitmap.close?.();}
+ }catch{return file;}
+}
+async function uploadRepairPhotoFiles(equipmentId,repairId,files){
+ const added=[];let failed=0;const by=deviceMember()?.name||'';
+ for(const file of files){
+  const body=new FormData();body.append('file',file,file.name||'photo.jpg');if(by)body.append('by',by);
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),120000);
+  try{
+   const res=await apiFetch(API_BASE+'/api/repairs/'+encodeURIComponent(equipmentId)+'/'+encodeURIComponent(repairId)+'/photos',{method:'POST',body,signal:controller.signal});
+   if(!res.ok)throw Error('HTTP '+res.status);
+   const reply=await res.json();if(!reply.ok||!Array.isArray(reply.added))throw Error('未確認');
+   added.push(...reply.added);
+  }catch{failed++;}finally{clearTimeout(timer);}
+ }
+ return {added,failed};
+}
+function storeRepairPhotos(root,recordId,added){
+ if(!added.length)return;
+ const list=root.userData.serverRepairs||=[];
+ const at=list.findIndex(item=>item&&item.id===recordId);
+ const current=at>=0?list[at]:{id:recordId};
+ const photos=[...(current.photos||[])];
+ for(const photo of added)if(photo&&!photos.some(item=>item.id===photo.id))photos.push(photo);
+ const next={...current,photos};
+ if(at>=0)list[at]=next;else list.push(next);
 }
 async function deleteRepairRecord(equipmentId,record){
  if(!canManage())return toast('請由管理員刪除紀錄');
@@ -550,6 +622,17 @@ document.getElementById('repairEquipment').onchange=()=>{
  const vendor=document.getElementById('repairVendor');
  if(root&&!vendor.value)vendor.value=root.userData.vendor||'';
 };
+document.getElementById('repairPhotoInput').addEventListener('change',async event=>{
+ const input=event.target,picked=[...input.files];input.value='';if(!picked.length)return;
+ const root=groups.get(repairEquipmentId);
+ const record=repairEditingId&&root?equipmentRecords(root).find(item=>item.id===repairEditingId):null;
+ const saved=repairPhotoList(record);
+ if(saved.length+repairPhotoFiles.length+picked.length>30)return toast('每筆最多 30 張照片');
+ let message='';
+ for(const file of picked){try{repairPhotoFiles.push(await prepareRepairPhoto(file));}catch(error){message=error.message||'無法讀取照片';break;}}
+ renderRepairPhotoChooser(record);
+ if(message)toast(message);
+});
 document.getElementById('repairForm').onsubmit=async e=>{
  e.preventDefault();if(!canManage())return toast('請由管理員新增或修改紀錄');
  const equipmentId=document.getElementById('repairEquipment').value,root=groups.get(equipmentId);
@@ -567,13 +650,25 @@ document.getElementById('repairForm').onsubmit=async e=>{
  if(fault){record.type='故障';record.status=document.getElementById('repairStatus').value;record.reporter=reporter;}
  else if(existing?.type==='維修')record.type='維修';
  if(repairEditingId)record.updatedAt=new Date().toISOString();
+ const files=repairPhotoFiles.slice();repairPhotoFiles=[];
  const action=repairEditingId?'update':'create';
  try{queueRepair(equipmentId,record,action);}catch{return toast('本機空間不足，尚未儲存');}
- closeRepairDialog();
- if(selected&&selected.userData.id===equipmentId)renderRepairHistory(root);else{renderOpenFaultBadge();refreshEquipDash();}
- const button=document.getElementById('saveRepairBtn');button.disabled=true;
- try{const saved=await syncPendingRepairs();toast(saved?(action==='update'?'紀錄已更新至 NAS':fault?'故障紀錄已同步至 NAS':'維修紀錄已同步至 NAS'):'紀錄已保留在此裝置，尚未同步 NAS');}
- finally{button.disabled=false;}
+ const button=document.getElementById('saveRepairBtn');button.disabled=true;const label=button.textContent;
+ try{
+  await syncPendingRepairs();
+  const stillPending=pendingRepairs.some(item=>item.equipmentId===equipmentId&&item.record?.id===record.id);
+  let photoNote='';
+  if(!stillPending&&files.length){
+   button.textContent='正在上傳照片…';
+   const uploaded=await uploadRepairPhotoFiles(equipmentId,record.id,files);
+   storeRepairPhotos(root,record.id,uploaded.added);
+   if(uploaded.added.length)photoNote='，已加入照片 '+uploaded.added.length+' 張';
+   if(uploaded.failed)photoNote+='，'+uploaded.failed+' 張照片未上傳';
+  }else if(files.length)photoNote='，照片尚未上傳';
+  closeRepairDialog();
+  if(selected&&selected.userData.id===equipmentId)renderRepairHistory(root);else{renderOpenFaultBadge();refreshEquipDash();}
+  toast((stillPending?'紀錄已保留在此裝置，尚未同步 NAS':(action==='update'?'紀錄已更新至 NAS':fault?'故障紀錄已同步至 NAS':'維修紀錄已同步至 NAS'))+photoNote);
+ }finally{button.disabled=false;button.textContent=label;}
 };
 
 const layoutFields=['name','status','cleaningLastDate','cleaningCycleDays','maintenanceLastDate','maintenanceCycleDays','commissionedDate','notes'];
@@ -1021,7 +1116,7 @@ async function importPartsCsv(file){
  document.getElementById('partsImport').addEventListener('change',e=>{const f=e.target.files?.[0];e.target.value='';if(f)importPartsCsv(f);});
  dlg.addEventListener('close',()=>{partsEditRoot=null;setPartsStatus('');document.getElementById('dashPartsEdit')?.focus?.({preventScroll:true});});
 })();
-const PHOTO_DB='factory-checklist-photos-v1',photoObjectUrls=new Set();let photoBusy=false,photoObserver=null,photoViewerUrl=null,photoViewerFocus=null;
+const PHOTO_DB='factory-checklist-photos-v1',photoObjectUrls=new Set();let photoBusy=false,photoObserver=null,photoViewerUrl=null,photoViewerFocus=null,repairViewerPhotos=null,repairViewerIndex=0,photoViewerTouch=null;
 function photoDb(){return new Promise((resolve,reject)=>{const req=indexedDB.open(PHOTO_DB,1);req.onupgradeneeded=()=>{for(const name of ['full','thumb','meta'])req.result.createObjectStore(name,{keyPath:'id'});};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||Error('無法開啟照片儲存空間'));});}
 async function photoRead(store,id){const db=await photoDb();try{return await new Promise((resolve,reject)=>{const tx=db.transaction(store,'readonly'),req=tx.objectStore(store).get(id);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}finally{db.close();}}
 async function photoWrite(photo){const db=await photoDb();try{await new Promise((resolve,reject)=>{const tx=db.transaction(['full','thumb','meta'],'readwrite');tx.objectStore('full').put({id:photo.id,blob:photo.full});tx.objectStore('thumb').put({id:photo.id,blob:photo.thumbnail});const {full,thumbnail,...meta}=photo;tx.objectStore('meta').put(meta);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||Error('照片儲存失敗'));});}finally{db.close();}}
@@ -1064,8 +1159,45 @@ async function handlePhotoSelection(input,machineId){const taskId=input.dataset.
  }catch(e){toast('照片處理失敗：'+e.message);}finally{photoBusy=false;document.getElementById('inspectionSubmit').disabled=false;for(const el of inspectContent.querySelectorAll('[data-photo-message]'))el.textContent='';}
 }
 function bindPhotoInputs(machineId){for(const input of inspectContent.querySelectorAll('[data-photo-pick]'))input.onchange=()=>handlePhotoSelection(input,machineId);}
-async function openInspectionPhoto(id){const dialog=document.getElementById('photoViewer');photoViewerFocus=document.activeElement;dialog.showModal();document.getElementById('photoViewerState').textContent='正在載入大圖…';document.getElementById('photoViewerImage').removeAttribute('src');try{const full=await photoRead('full',id);if(!dialog.open)return;if(photoViewerUrl)URL.revokeObjectURL(photoViewerUrl);photoViewerUrl=full?.blob?URL.createObjectURL(full.blob):await apiImageUrl(API_BASE+'/api/checklist-photos/'+encodeURIComponent(id)+'/image');const img=document.getElementById('photoViewerImage');img.src=photoViewerUrl;await img.decode();if(dialog.open)document.getElementById('photoViewerState').textContent='';}catch(e){document.getElementById('photoViewerState').textContent='無法讀取大圖，請確認照片仍在此裝置或 NAS 已連線。';}}
-document.getElementById('photoViewerClose').onclick=()=>document.getElementById('photoViewer').close();document.getElementById('photoViewer').addEventListener('close',()=>{if(photoViewerUrl?.startsWith('blob:'))URL.revokeObjectURL(photoViewerUrl);photoViewerUrl=null;document.getElementById('photoViewerImage').removeAttribute('src');photoViewerFocus?.focus();});
+function setRepairViewerNav(){
+ const many=!!repairViewerPhotos&&repairViewerPhotos.length>1;
+ for(const id of ['photoViewerPrev','photoViewerNext','photoViewerCount'])document.getElementById(id).hidden=!many;
+ if(!many)return;
+ document.getElementById('photoViewerCount').textContent=(repairViewerIndex+1)+' / '+repairViewerPhotos.length;
+ document.getElementById('photoViewerPrev').disabled=repairViewerIndex<=0;
+ document.getElementById('photoViewerNext').disabled=repairViewerIndex>=repairViewerPhotos.length-1;
+}
+function showRepairViewerPhoto(){
+ const photo=repairViewerPhotos[repairViewerIndex],img=document.getElementById('photoViewerImage');
+ document.getElementById('photoViewerTitle').textContent='故障照片';
+ document.getElementById('photoViewerState').textContent='正在載入大圖…';
+ setRepairViewerNav();
+ img.alt='故障照片大圖 '+(repairViewerIndex+1);
+ img.onload=()=>{if(document.getElementById('photoViewer').open)document.getElementById('photoViewerState').textContent='左右滑動可換下一張';};
+ img.onerror=()=>{document.getElementById('photoViewerState').textContent='無法讀取大圖，請確認 NAS 已連線。';};
+ img.src=photo.url||photo.thumbnailUrl;
+}
+function openRepairPhotoViewer(photos,index){
+ repairViewerPhotos=(photos||[]).filter(photo=>photo&&(photo.url||photo.thumbnailUrl));
+ if(!repairViewerPhotos.length)return;
+ repairViewerIndex=Math.max(0,Math.min(index||0,repairViewerPhotos.length-1));
+ const dialog=document.getElementById('photoViewer');photoViewerFocus=document.activeElement;
+ if(!dialog.open)dialog.showModal();
+ showRepairViewerPhoto();
+}
+function stepRepairPhoto(delta){
+ if(!repairViewerPhotos||repairViewerPhotos.length<2)return;
+ const next=repairViewerIndex+delta;if(next<0||next>=repairViewerPhotos.length)return;
+ repairViewerIndex=next;showRepairViewerPhoto();
+}
+async function openInspectionPhoto(id){repairViewerPhotos=null;setRepairViewerNav();const dialog=document.getElementById('photoViewer');photoViewerFocus=document.activeElement;document.getElementById('photoViewerTitle').textContent='查檢照片';dialog.showModal();document.getElementById('photoViewerState').textContent='正在載入大圖…';document.getElementById('photoViewerImage').removeAttribute('src');try{const full=await photoRead('full',id);if(!dialog.open)return;if(photoViewerUrl)URL.revokeObjectURL(photoViewerUrl);photoViewerUrl=full?.blob?URL.createObjectURL(full.blob):await apiImageUrl(API_BASE+'/api/checklist-photos/'+encodeURIComponent(id)+'/image');const img=document.getElementById('photoViewerImage');img.onload=null;img.onerror=null;img.src=photoViewerUrl;await img.decode();if(dialog.open)document.getElementById('photoViewerState').textContent='';}catch(e){document.getElementById('photoViewerState').textContent='無法讀取大圖，請確認照片仍在此裝置或 NAS 已連線。';}}
+document.getElementById('photoViewerClose').onclick=()=>document.getElementById('photoViewer').close();
+document.getElementById('photoViewerPrev').onclick=()=>stepRepairPhoto(-1);
+document.getElementById('photoViewerNext').onclick=()=>stepRepairPhoto(1);
+document.getElementById('photoViewer').addEventListener('close',()=>{repairViewerPhotos=null;if(photoViewerUrl?.startsWith('blob:'))URL.revokeObjectURL(photoViewerUrl);photoViewerUrl=null;document.getElementById('photoViewerImage').removeAttribute('src');photoViewerFocus?.focus();});
+document.getElementById('photoViewer').addEventListener('keydown',event=>{if(event.key==='ArrowLeft'){stepRepairPhoto(-1);event.preventDefault();}else if(event.key==='ArrowRight'){stepRepairPhoto(1);event.preventDefault();}});
+document.getElementById('photoViewerStage').addEventListener('touchstart',event=>{if(event.touches.length===1)photoViewerTouch={x:event.touches[0].clientX,y:event.touches[0].clientY};},{passive:true});
+document.getElementById('photoViewerStage').addEventListener('touchend',event=>{if(!photoViewerTouch)return;const dx=event.changedTouches[0].clientX-photoViewerTouch.x,dy=event.changedTouches[0].clientY-photoViewerTouch.y;photoViewerTouch=null;if(Math.abs(dx)<48||Math.abs(dx)<Math.abs(dy))return;stepRepairPhoto(dx<0?1:-1);},{passive:true});
 inspectContent.addEventListener('click',async e=>{const open=e.target.closest('[data-photo-open]');if(open){e.preventDefault();return openInspectionPhoto(open.dataset.photoOpen);}const retry=e.target.closest('[data-photo-retry]');if(retry){e.preventDefault();if(photoBusy)return toast('正在處理照片，請稍候');photoBusy=true;retry.disabled=true;try{await uploadInspectionPhoto(retry.dataset.photoRetry);activatePhotoPreviews();}finally{photoBusy=false;if(retry.isConnected)retry.disabled=false;}return;}const remove=e.target.closest('[data-photo-remove]');if(remove){e.preventDefault();if(photoBusy)return toast('正在處理照片，請稍候');if(!saveInspectionDraft())return;const taskId=remove.dataset.photoTask,id=remove.dataset.photoRemove;if(editInspection(st=>{const a=st.drafts[inspectionMachineId]?.answers?.[taskId];if(a)a.photos=(a.photos||[]).filter(p=>p.id!==id);})){remove.closest('.ins-photo-tile').remove();}}});
 
 function inspectButton(label,action,cls=''){return `<button class="${cls}" data-ia="${action}">${label}</button>`;}
@@ -1327,7 +1459,7 @@ function renderEquipDash(){
  const nextTasks=d.tasks.slice(0,4).map(({t,due})=>{const diff=dayDiff(today,due),st=diff<0?'late':diff===0?'today':'ok';
   return `<li data-state="${st}"><span>${I(t.item)}</span><em>${I(PERIODS[t.period]||'自訂週期')}</em><b>${I(due)}</b><small>${diff<0?'逾期 '+(-diff)+' 天':diff===0?'今日':diff+' 天後'}</small></li>`;}).join('')||'<li class="muted">尚未設定查檢排程</li>';
  const lastRec=s.last,faultRows=d.repairs.filter(isFault),repairRows=d.repairs.filter(r=>!isFault(r)),openFaults=faultRows.filter(isOpenFault).length;
- const logSig=encodeURIComponent(d.repairs.map(r=>[r.id,r.date,r.issue,r.status||'',r.type||'',r.cost??'',r.parts||'',r.notes||'',r.vendor||'',r.recorder||'',r.reporter||''].join('\u001f')).join('\u001e'));
+ const logSig=encodeURIComponent(d.repairs.map(r=>[r.id,r.date,r.issue,r.status||'',r.type||'',r.cost??'',r.parts||'',r.notes||'',r.vendor||'',r.recorder||'',r.reporter||'',repairPhotoList(r).map(photo=>photo.id).join(',')].join('\u001f')).join('\u001e'));
  const info=[['設備編號',m.id],['類型',m.type||'—'],['廠商',m.vendor||'未填寫'],['位置',m.level||'一樓'],['啟用日期',m.commissionedDate||'未設定'],['使用年資',/^已使用/.test(age)?age.replace('已使用 ',''):'—']];
  el.querySelector('#dashName').textContent=m.name;
  el.querySelector('#dashKind').textContent=(m.type||'設備')+' · '+m.id;
@@ -2828,7 +2960,9 @@ body.dash-open #orbit3dPad,body.dash-open #inspectionEntry,body.dash-open #pushS
  .push-card,.push-card p,.push-card label{font-size:16px!important;line-height:1.5}
  .push-card small,.push-status{font-size:15px!important;line-height:1.45}
  .push-card button{min-height:44px!important;min-width:44px;font-size:16px!important}
- #partsDialog,#photoViewer{width:calc(100vw - 16px)!important;max-width:calc(100vw - 16px)}
+ #partsDialog{width:calc(100vw - 16px)!important;max-width:calc(100vw - 16px)}
+ #photoViewer{width:100vw!important;max-width:100vw!important;height:100dvh!important;max-height:100dvh!important;margin:0!important;border-radius:0!important;padding:calc(8px + env(safe-area-inset-top)) 8px calc(12px + env(safe-area-inset-bottom))!important}
+ #photoViewerImage{max-height:calc(100dvh - 148px)!important}
  #partsDialog header b,#photoViewer header b{font-size:18px!important}
  .parts-hint,#partsStatus{font-size:15px!important;line-height:1.45}
  .parts-row{grid-template-columns:1fr!important}

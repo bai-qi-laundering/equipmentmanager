@@ -7,6 +7,8 @@ const keys=(process.env.API_ACCESS_KEYS||'').split(',').map(x=>x.trim())
 if(!keys.length)throw Error('API_ACCESS_KEYS is required');
 const allowedOrigin='https://bai-qi-laundering.github.io';
 const maxBody=2*1024*1024;
+// Photo uploads: 25 MiB each, up to 8 per request, plus multipart overhead.
+const photoBody=25*1024*1024*8+1024*1024;
 
 http.createServer(async(req,res)=>{
  const origin=req.headers.origin;
@@ -18,6 +20,9 @@ http.createServer(async(req,res)=>{
  if(req.method==='OPTIONS'){res.writeHead(204);return res.end();}
  const url=new URL(req.url,'http://gateway');
  const repairDelete=req.method==='DELETE'&&(/^\/api\/repairs\/[^/]+\/[^/]+$/.test(url.pathname)||/^\/api\/editor-repairs\/[^/]+\/[^/]+$/.test(url.pathname));
+ const photoUpload=req.method==='POST'&&/^\/api\/(?:editor-)?repairs\/[^/]+\/[^/]+\/photos$/.test(url.pathname);
+ const sharedPhoto=req.method==='GET'&&/^\/api\/repair-photos\/[^/]+\/(?:image|thumbnail)$/.test(url.pathname)&&/^[a-f0-9]{64}$/i.test(url.searchParams.get('access')||'');
+ const bodyLimit=photoUpload?photoBody:maxBody;
  if(!url.pathname.startsWith('/api/')||!(['GET','PUT','POST'].includes(req.method)||repairDelete)){
   res.writeHead(404);return res.end();
  }
@@ -27,21 +32,25 @@ http.createServer(async(req,res)=>{
  const deviceReadRoute=req.method==='GET'&&(
   ['/api/device-layout','/api/device-inspection-sync','/api/device-parts'].includes(url.pathname)||
   /^\/api\/device-checklists\/[^/]+$/.test(url.pathname)||
-  /^\/api\/device-checklist-photos\/[^/]+\/(?:image|thumbnail)$/.test(url.pathname)
+  /^\/api\/device-checklist-photos\/[^/]+\/(?:image|thumbnail)$/.test(url.pathname)||
+  /^\/api\/device-repair-photos\/[^/]+\/(?:image|thumbnail)$/.test(url.pathname)
  );
  const editorRepairWrite=(req.method==='POST'&&/^\/api\/editor-repairs\/[^/]+$/.test(url.pathname))||((req.method==='PUT'||req.method==='DELETE')&&/^\/api\/editor-repairs\/[^/]+\/[^/]+$/.test(url.pathname));
- const deviceWriteRoute=(req.method==='POST'&&['/api/device-inspection-sync','/api/device-checklist-photos','/api/editor-inspection-sync'].includes(url.pathname))||editorRepairWrite||(req.method==='PUT'&&(url.pathname==='/api/editor-layout'||/^\/api\/editor-parts\/[^/]+$/.test(url.pathname)));
- if(url.pathname!=='/api/health'&&!pushPublicRoute&&!deviceReadRoute&&!deviceWriteRoute){
+ const editorPhotoUpload=req.method==='POST'&&/^\/api\/editor-repairs\/[^/]+\/[^/]+\/photos$/.test(url.pathname);
+ const deviceWriteRoute=(req.method==='POST'&&['/api/device-inspection-sync','/api/device-checklist-photos','/api/editor-inspection-sync'].includes(url.pathname))||editorRepairWrite||editorPhotoUpload||(req.method==='PUT'&&(url.pathname==='/api/editor-layout'||/^\/api\/editor-parts\/[^/]+$/.test(url.pathname)));
+ if(url.pathname!=='/api/health'&&!pushPublicRoute&&!deviceReadRoute&&!deviceWriteRoute&&!sharedPhoto){
   const match=/^Bearer ([a-f0-9]{64})$/i.exec(req.headers.authorization||'');
   if(!match){res.writeHead(401);return res.end(JSON.stringify({error:'access_required'}));}
   const digest=createHash('sha256').update(match[1].toLowerCase()).digest();
   if(!keys.some(key=>timingSafeEqual(key,digest))){res.writeHead(401);return res.end(JSON.stringify({error:'access_required'}));}
  }
- if(Number(req.headers['content-length']||0)>maxBody){res.writeHead(413);return res.end();}
+ if(Number(req.headers['content-length']||0)>bodyLimit){res.writeHead(413);return res.end();}
  try{
   const chunks=[];let total=0;
-  for await(const chunk of req){total+=chunk.length;if(total>maxBody){res.writeHead(413);return res.end();}chunks.push(chunk);}
-  const upstream=http.request({hostname:process.env.API_HOST||'api',port:Number(process.env.API_PORT||3000),path:url.pathname+url.search,method:req.method,headers:{'Content-Type':req.headers['content-type']||'application/json',...((pushPublicRoute||deviceReadRoute||deviceWriteRoute)&&req.headers.authorization?{'Authorization':req.headers.authorization}:{})},timeout:30000},response=>{
+  for await(const chunk of req){total+=chunk.length;if(total>bodyLimit){res.writeHead(413);return res.end();}chunks.push(chunk);}
+  const headers={'Content-Type':req.headers['content-type']||'application/json',...((pushPublicRoute||deviceReadRoute||deviceWriteRoute)&&req.headers.authorization?{'Authorization':req.headers.authorization}:{})};
+  for(const name of ['x-photo-id','x-photo-by','x-photo-source'])if(req.headers[name])headers[name]=req.headers[name];
+  const upstream=http.request({hostname:process.env.API_HOST||'api',port:Number(process.env.API_PORT||3000),path:url.pathname+url.search,method:req.method,headers,timeout:photoUpload||url.pathname.includes('/repair-photos/')?120000:30000},response=>{
    res.setHeader('Content-Type',response.headers['content-type']||'application/octet-stream');
    res.setHeader('Cache-Control',response.headers['cache-control']||'no-store');
    res.writeHead(response.statusCode||502);response.pipe(res);

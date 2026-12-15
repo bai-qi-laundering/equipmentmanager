@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {PGlite} from '@electric-sql/pglite';
 import {readFile} from 'node:fs/promises';
 import {createHash, randomUUID} from 'node:crypto';
+import sharp from 'sharp';
+import {REPAIR_PHOTO_MAX_BYTES} from '../repair-photos.mjs';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {createServer} from 'node:http';
@@ -156,6 +158,89 @@ test('re-registering the same push endpoint revokes the old editor token',async(
  assert.equal((await call('/api/device-layout',undefined,b.body.deviceToken,'GET')).status,200);
 });
 
+async function tinyJpeg(width=24,height=16,color='#245'){return sharp({create:{width,height,channels:3,background:color}}).jpeg().toBuffer();}
+async function postPhoto(repairId,bytes,{token=key,source,id,by,root=base,editor=false,type='image/jpeg'}={}){
+ const headers={'Content-Type':type,Authorization:'Bearer '+token};
+ if(source)headers['X-Photo-Source']=source;
+ if(id)headers['X-Photo-Id']=id;
+ if(by)headers['X-Photo-By']=by;
+ const path=(editor?'/api/editor-repairs/':'/api/repairs/')+'VERT-01/'+repairId+'/photos';
+ const r=await fetch(root+path,{method:'POST',headers,body:bytes});
+ const raw=Buffer.from(await r.arrayBuffer());
+ let body={};try{body=JSON.parse(raw.toString());}catch{}
+ return {status:r.status,body,raw};
+}
+
+test('repair photos append under concurrency, survive edits, and are not world-guessable',async()=>{
+ const health=await fetch(base+'/api/health');assert.equal((await health.json()).repairPhotoVersion,1);
+ const fault={id:randomUUID(),date:today,issue:'漏水',parts:'',notes:'',cost:null,currency:'TWD',vendor:'',recorder:'王小明',reporter:'王小明',type:'故障',status:'待修',createdAt:new Date().toISOString()};
+ assert.equal((await call('/api/repairs/VERT-01',fault)).status,200);
+ const jpeg=await tinyJpeg();
+ const first=await postPhoto(fault.id,jpeg,{source:'line-m1',by:encodeURIComponent('王小明')});
+ assert.equal(first.status,200,JSON.stringify(first.body));
+ assert.equal(first.body.added.length,1);assert.equal(first.body.photos.length,1);assert.equal(first.body.added[0].by,'王小明');
+ assert.match(first.body.added[0].url,/\/api\/repair-photos\/[0-9a-f-]{36}\/image\?access=[a-f0-9]{64}$/);
+ const again=await postPhoto(fault.id,jpeg,{source:'line-m1'});
+ assert.equal(again.status,200);assert.equal(again.body.added.length,0);assert.equal(again.body.photos.length,1);
+ const form=new FormData();
+ form.append('file',new Blob([await tinyJpeg(20,20,'#123')],{type:'image/jpeg'}),'a.jpg');
+ form.append('file',new Blob([await tinyJpeg(20,18,'#321')],{type:'image/jpeg'}),'b.jpg');
+ form.append('by','現場');
+ const batch=await fetch(base+'/api/repairs/VERT-01/'+fault.id+'/photos',{method:'POST',body:form});
+ const batchBody=await batch.json();
+ assert.equal(batch.status,200,JSON.stringify(batchBody));assert.equal(batchBody.added.length,2);assert.equal(batchBody.photos.length,3);
+ const [left,right]=await Promise.all([
+  postPhoto(fault.id,await tinyJpeg(12,12,'#400'),{source:'line-left'}),
+  postPhoto(fault.id,await tinyJpeg(12,14,'#004'),{source:'line-right'})
+ ]);
+ assert.equal(left.status,200);assert.equal(right.status,200);
+ assert.equal(left.body.photos.length+right.body.photos.length>left.body.added.length,true);
+ const layout=await call('/api/layout',undefined,key,'GET');
+ const saved=layout.body.positions.find(row=>row.id==='VERT-01').repairs.find(row=>row.id===fault.id);
+ assert.equal(saved.photos.length,5);
+ assert.equal(saved.photos.every(photo=>photo.url&&photo.thumbnailUrl),true);
+ const photo=saved.photos[0];
+ const access=new URL(photo.url).searchParams.get('access');
+ const open=await fetch(base+'/api/repair-photos/'+photo.id+'/image?access='+access);
+ assert.equal(open.status,200);assert.equal(open.headers.get('content-type'),'image/jpeg');
+ assert.equal(Buffer.from(await open.arrayBuffer()).subarray(0,3).toString('hex'),'ffd8ff');
+ assert.equal((await fetch(base+'/api/repair-photos/'+photo.id+'/image?access='+'0'.repeat(64))).status,404);
+ assert.equal((await fetch(base+'/api/repair-photos/'+photo.id+'/thumbnail')).status,200);
+ assert.equal((await fetch(base+'/api/device-repair-photos/'+photo.id+'/thumbnail',{headers:{Authorization:'Bearer '+other}})).status,200);
+ assert.equal((await postPhoto(fault.id,jpeg,{token:other,editor:true})).status,403);
+ assert.equal((await postPhoto(fault.id,jpeg,{token:enrolledEditor.deviceToken,editor:true,source:'line-editor'})).status,200);
+ const noisy=Buffer.alloc(1400*900*3);for(let i=0;i<noisy.length;i+=97)noisy[i]=i&255;
+ const large=await sharp(noisy,{raw:{width:1400,height:900,channels:3}}).jpeg({quality:100}).toBuffer();
+ assert.ok(large.length>512*1024);
+ const stored=await postPhoto(fault.id,large,{source:'line-large'});
+ assert.equal(stored.status,200,JSON.stringify(stored.body));
+ const full=await fetch(base+'/api/repair-photos/'+stored.body.added[0].id+'/image?access='+new URL(stored.body.added[0].url).searchParams.get('access'));
+ const storedBytes=Buffer.from(await full.arrayBuffer());
+ const meta=await sharp(storedBytes).metadata();
+ assert.ok(storedBytes.length<large.length);assert.ok(Math.max(meta.width,meta.height)<=2000);
+ const tooBig=await postPhoto(fault.id,Buffer.alloc(REPAIR_PHOTO_MAX_BYTES+1),{source:'line-huge'});
+ assert.equal(tooBig.status,413);assert.equal(tooBig.body.error,'photo_too_large');
+ const otherFault={...fault,id:randomUUID(),issue:'另一筆'};
+ assert.equal((await call('/api/repairs/VERT-01',otherFault)).status,200);
+ assert.equal((await postPhoto(otherFault.id,jpeg,{id:photo.id})).status,409);
+ const beforeFill=(await call('/api/layout',undefined,key,'GET')).body.positions.find(row=>row.id==='VERT-01').repairs.find(row=>row.id===fault.id);
+ for(let n=beforeFill.photos.length;n<30;n++){
+  const extra=await postPhoto(fault.id,jpeg,{source:'line-fill-'+n});
+  assert.equal(extra.status,200,JSON.stringify(extra.body));
+ }
+ const capped=await postPhoto(fault.id,jpeg,{source:'line-fill-over'});
+ assert.equal(capped.status,409);assert.equal(capped.body.error,'repair_photo_limit');assert.equal(capped.body.limit,30);
+ assert.equal((await call('/api/repairs/VERT-01',fault)).status,200);
+ const edited={...fault,issue:'漏水已處理',status:'已修復',updatedAt:new Date().toISOString()};
+ const put=await call('/api/repairs/VERT-01/'+fault.id,edited,key,'PUT');
+ assert.equal(put.status,200);assert.equal(put.body.repair.photos.length,30);assert.equal(put.body.repair.issue,'漏水已處理');
+ const kept=(await call('/api/layout',undefined,key,'GET')).body.positions.find(row=>row.id==='VERT-01').repairs.find(row=>row.id===fault.id);
+ assert.equal(kept.photos.length,30);assert.equal(kept.issue,'漏水已處理');
+ assert.equal((await call('/api/repairs/VERT-01/'+fault.id,undefined,key,'DELETE')).body.deleted,true);
+ assert.equal((await query('SELECT count(*)::int AS n FROM repair_photos WHERE repair_id=$1',[fault.id])).rows[0].n,0);
+ assert.equal((await fetch(base+'/api/repair-photos/'+photo.id+'/image?access='+access)).status,404);
+});
+
 test('gateway forwards device tokens only to scoped endpoints; rejects layout and repairs',async()=>{
  const probe=createServer().listen(0,'127.0.0.1');await once(probe,'listening');const port=probe.address().port;await new Promise(r=>probe.close(r));
  gateway=spawn(process.execPath,['../public-gateway.mjs'],{cwd:new URL('..',import.meta.url),env:{...process.env,API_ACCESS_KEYS:key,API_HOST:'127.0.0.1',API_PORT:String(api.address().port),GATEWAY_PORT:String(port)},stdio:'pipe'});
@@ -184,6 +269,20 @@ test('gateway forwards device tokens only to scoped endpoints; rejects layout an
  assert.equal((await call('/api/repairs/VERT-01/'+repair.id,undefined,device,'DELETE',root)).status,401);
  assert.equal((await call('/api/editor-repairs/VERT-01/'+repair.id,undefined,device,'DELETE',root)).status,403);
  assert.equal((await call('/api/editor-repairs/VERT-01/'+repair.id,undefined,edit,'DELETE',root)).status,200);
+ const photoFault={id:randomUUID(),date:today,issue:'閘道照片',parts:'',notes:'',cost:null,currency:'TWD',vendor:'',recorder:'主管',reporter:'主管',type:'故障',status:'待修',createdAt:new Date().toISOString()};
+ assert.equal((await call('/api/editor-repairs/VERT-01',photoFault,edit,'POST',root)).status,200);
+ const jpeg=await tinyJpeg();
+ assert.equal((await postPhoto(photoFault.id,jpeg,{token:device,editor:true,root,source:'line-gw-no'})).status,403);
+ const posted=await postPhoto(photoFault.id,jpeg,{token:edit,editor:true,root,source:'line-gw',by:encodeURIComponent('主管')});
+ assert.equal(posted.status,200,JSON.stringify(posted.body));assert.equal(posted.body.added.length,1);
+ const shot=posted.body.added[0],shotAccess=new URL(shot.url).searchParams.get('access');
+ assert.equal((await fetch(root+'/api/repair-photos/'+shot.id+'/image')).status,401);
+ assert.equal((await fetch(root+'/api/repair-photos/'+shot.id+'/image?access='+'f'.repeat(64))).status,404);
+ const shared=await fetch(root+'/api/repair-photos/'+shot.id+'/image?access='+shotAccess);
+ assert.equal(shared.status,200);assert.equal(Buffer.from(await shared.arrayBuffer()).subarray(0,3).toString('hex'),'ffd8ff');
+ const thumb=await fetch(root+'/api/device-repair-photos/'+shot.id+'/thumbnail',{headers:{Authorization:'Bearer '+device}});
+ assert.equal(thumb.status,200);
+ assert.equal((await fetch(root+'/api/repairs/VERT-01/'+photoFault.id+'/photos',{method:'POST',headers:{'Content-Type':'image/jpeg'},body:jpeg})).status,401);
  const parts={items:[{id:'p1',name:'皮帶',partNo:'BLT-52',stock:5}],expectedRevision:0};
  assert.equal((await call('/api/editor-parts/VERT-01',parts,device,'PUT',root)).status,403);
  assert.equal((await call('/api/parts/VERT-01',parts,device,'PUT',root)).status,401);

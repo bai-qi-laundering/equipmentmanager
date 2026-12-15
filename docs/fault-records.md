@@ -28,7 +28,7 @@
 | 建立時間 | `createdAt` | 是 | ISO-8601，例如 `2026-12-13T02:30:00.000Z`。修改時請沿用原來的值。 |
 | 更新時間 | `updatedAt` | 修改時要填 | ISO-8601。新增可以不帶。 |
 
-`POST` 會把送來的 JSON 原樣存起來。同一個 `id` 再送一次、內容完全相同，回 `200`（可安全重試）。內容不同回 `409`，`error` 是 `repair_id_conflict`。
+`POST` 會存下送來的 JSON，但會拿掉 `photos`。照片只靠下面的上傳端點附加，避免重試或舊客戶端把已經掛上的照片清掉。同一個 `id` 再送一次、其餘內容完全相同，回 `200`（可安全重試，也不會清掉照片）。內容不同回 `409`，`error` 是 `repair_id_conflict`。
 
 ## 授權
 
@@ -81,9 +81,9 @@
 
 手機編輯：`PUT /api/editor-repairs/:equipmentId/:id`
 
-用整份 JSON 取代該筆。路徑上的 id 必須等於 JSON 的 `id`。這不會搬到別台機器。請帶上原來的 `createdAt`、`vendor`、`parts`、`notes`、`recorder`、`cost`、`currency`，再改要改的欄位，並加上 `updatedAt`。
+用整份 JSON 取代該筆的文字欄位。路徑上的 id 必須等於 JSON 的 `id`。這不會搬到別台機器。請帶上原來的 `createdAt`、`vendor`、`parts`、`notes`、`recorder`、`cost`、`currency`，再改要改的欄位，並加上 `updatedAt`。JSON 裡的 `photos` 會被忽略；伺服器保留這筆已經掛上的照片。companybrain 現在的修改請求沒有 `photos`，因此不會把照片清掉。
 
-成功：`200 {"ok":true,"id":"<id>","repairVersion":1,"repair":{...送出的內容...}}`
+成功：`200 {"ok":true,"id":"<id>","repairVersion":1,"repair":{...存進去的內容，含伺服器保留的 photos...}}`
 
 同一份內容再送一次也是 `200`。
 
@@ -171,16 +171,81 @@ DELETE /api/repairs/N5-01/550e8400-e29b-41d4-a716-446655440000
 Authorization: Bearer <64位管理員金鑰>
 ```
 
+## 故障照片
+
+一筆故障可以有多張照片，上限 30 張。沒有 `photos` 的舊紀錄照舊可讀。`GET /api/layout` 的每一筆維修／故障若有照片，會帶上完整的 `photos` 陣列（每一張都有，不是只有第一張）：
+
+```json
+"photos": [
+  {
+    "id": "6f1c2c3e-7b1a-4c2d-8e3f-111111111111",
+    "url": "https://fileserver.tailbb066f.ts.net:8443/api/repair-photos/6f1c2c3e-7b1a-4c2d-8e3f-111111111111/image?access=<64位十六進位>",
+    "thumbnailUrl": "https://fileserver.tailbb066f.ts.net:8443/api/repair-photos/6f1c2c3e-7b1a-4c2d-8e3f-111111111111/thumbnail?access=<64位十六進位>",
+    "createdAt": "2026-12-15T01:02:03.000Z",
+    "by": "王小明"
+  }
+]
+```
+
+`url` 與 `thumbnailUrl` 是絕對網址。`access` 是這張照片自己的 256-bit 權杖，不是管理員金鑰，也不是 UUID。LINE 與 AI 問答把這個網址貼出去之後，手機 Safari 不用帶 `Authorization` 就能打開。閘道只在查詢字串的 `access` 是 64 位十六進位時，才放行 `GET /api/repair-photos/:id/image` 與 `.../thumbnail`；權杖不符回 `404`。網頁裡已登入的裝置也可以走 `GET /api/device-repair-photos/:id/image|thumbnail`（要 device token，不必帶 access）。
+
+照片位元組存在 Postgres 資料表 `repair_photos`（`image` 與 `thumbnail` 都是 BYTEA），和查檢照片同一種做法。資料在既有的 `./data/postgres` 磁碟區。`backup-nas.sh` 的 `pg_dump` 會一起備份。API 容器沒有可寫的檔案磁碟，更新腳本也不會改 `docker-compose.yml`，所以不要另外掛目錄。
+
+### 上傳
+
+`POST /api/repairs/:equipmentId/:repairId/photos`
+
+手機編輯：`POST /api/editor-repairs/:equipmentId/:repairId/photos`（要可編輯的 device token；只讀裝置回 `403`）
+
+可以是一張原始圖片（`Content-Type: image/jpeg`、`image/png`、`image/webp` 或 HEIC），或 `multipart/form-data` 欄位 `file`（可重複，最多 8 張）。HEIC 會先轉成 JPEG。選用標頭：`X-Photo-Id`（UUID v4，不帶就由伺服器產生）、`X-Photo-Source`（例如 `line-<messageId>`，同一筆維修重送不會變成第二張）、`X-Photo-By`（可先 `encodeURIComponent`）。multipart 也可用欄位 `id`、`sourceKey`、`by`。
+
+限制：
+
+| 項目 | 值 |
+| --- | --- |
+| 單張上傳上限 | 25 MiB（26214400 bytes）。超過回 `413 {"error":"photo_too_large","limitBytes":26214400}`。沒超過就不會因為檔案大被拒絕。 |
+| 一次請求 | 最多 8 張。閘道對這條 POST 的 body 上限是 25 MiB × 8 + 1 MiB。其他 API 仍是 2 MB。 |
+| 一筆紀錄 | 最多 30 張。超過回 `409 {"error":"repair_photo_limit","limit":30}`。重送同一張（相同 id 或 source key）回 `200`，不計入新張數。 |
+| 存檔 | 套用 EXIF 方向後，最長邊 2000 像素以內、JPEG 品質 80、去掉 EXIF。縮圖最長邊 480、品質 70。 |
+
+成功：`200 {"ok":true,"repairPhotoVersion":1,"photos":[...這一筆全部...],"added":[...這次新加上的...]}`
+
+同時上傳會依這筆維修排隊，並用資料列鎖更新 `photos`，不會互相蓋掉。刪除該筆維修時一併刪掉 `repair_photos`。
+
+網頁上傳前會先把最長邊縮到 2000、JPEG 0.8。手機解不開的 HEIC 會把原檔送上（仍受 25 MB 限制），由 NAS 轉換。
+
+## AI 問答（百麒大腦，這次不改那個專案）
+
+「AI 問答」不在這個專案。它在 [companybrain](https://github.com/bai-qi-laundering/companybrain)：
+
+- 網頁 `POST /api/ai/question`（`backend/app.mjs`）呼叫 `answerQuestion`（`backend/assistant.mjs`）。目前證據只有公司紀錄、待辦與單位，沒有讀設備故障。
+- LINE 回覆在 `backend/line.mjs` 的 `handle`。它先用 `stripTextUrls` 拿掉答案裡的網址，再只為公司紀錄附件補上 `查看照片：` 開頭的一行。`cleanLineReply` 只保留符合 `^查看照片：https?://` 的那幾行，其他網址都會被刪掉。
+
+這次上線後，`GET /api/layout` 的 `positions[].repairs[].photos[]` 會有每一張照片的 `url`。`readLayout`（`backend/equipment-repairs.mjs`）會保留完整的 repair 物件，所以 `machine.repairs[].photos` 會在。`publicFromRemote` 只複製固定欄位，目前會丟掉 `photos`。
+
+百麒大腦要另做這些事，才會在回答故障時列出全部照片：
+
+1. 回答機台、故障或維修問題時，用現有的設備客戶端讀 layout，把該筆 `repair.photos` 的每一個 `url` 放進證據。
+2. 請模型列出全部連結，不要只留第一張。
+3. LINE 必須在 `stripTextUrls` 之後，每一張各加一行 `查看照片：` + url。寫在答案正文裡的網址會被清掉。
+4. 若維修頁要顯示照片，`publicFromRemote` 要一併複製 `photos`。
+
+`answerQuestion` 目前拿不到設備客戶端，`app.mjs` 得把設備連線傳進去。這不是小改，所以留在百麒大腦，不放進這次 PR。
+
 ## NAS 部署
 
 網頁（`index.html`）合併到 `main` 後由 GitHub Pages 更新。API 在 NAS 上，GitHub 更新不會自動換 NAS 程式。
 
-資料表不用遷移。`equipment_repairs.data` 本來就是 JSON，新欄位直接寫進同一筆。健康檢查仍是 `repairVersion: 1`。
+不需要新的資料庫遷移指令，也不要新增 Docker volume 或環境變數。API 啟動時會自行建立 `repair_photos`。照片跟其他資料一起在 `./data/postgres`。只有公開網址不是 `https://fileserver.tailbb066f.ts.net:8443` 時，才要在 API 環境加 `PUBLIC_BASE_URL`（不要結尾斜線）。
 
-NAS 更新腳本預設下載的是舊的固定提交。這次合併之後，在 DSM 排程裡、`sh update-system.sh` 之前加上合併後 `main` 的完整 SHA（40 碼）：
+NAS 更新腳本預設下載的是舊的固定提交。這次合併之後，在 DSM 上：
 
 ```sh
-export EQUIPMENT_UPDATE_REF='<main 的完整提交 SHA>'
+cd /volume1/docker/equipment-manager
+export EQUIPMENT_UPDATE_REF='<合併後 main 的完整 40 碼 SHA>'
+sh update-system.sh
 ```
 
-腳本會下載 `server/server.js` 與 `public-gateway.mjs`（閘道要放行 `DELETE`，手機編輯要放行對應的 `PUT`／`DELETE`）。不要執行 `docker compose down -v`。更新完成後，`https://fileserver.tailbb066f.ts.net:8443/api/health` 仍應有 `repairVersion: 1`。
+不要執行 `docker compose down -v`。腳本會下載 `server/server.js`、`server/repair-photos.mjs`、`server/package.json`、`server/package-lock.json` 與 `public-gateway.mjs`，備份資料庫，再重建 API 與閘道。更新完成後，`https://fileserver.tailbb066f.ts.net:8443/api/health` 應有 `repairVersion: 1` 和 `repairPhotoVersion: 1`。
+
+LINE 貼上步驟在 `docs/line-fault-photos.gs` 檔首。
