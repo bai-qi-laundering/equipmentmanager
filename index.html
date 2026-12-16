@@ -41,8 +41,8 @@ button{cursor:pointer}button.active{background:linear-gradient(180deg,#148ed3,#0
  .palette{bottom:max(8px,env(safe-area-inset-bottom));width:calc(100% - 14px);height:86px;padding:6px 8px 7px;border-radius:15px}
  .palette h3{font-size:10px;margin-bottom:3px}.items{gap:6px}.item{width:76px;height:55px;border-radius:10px}.thumb{width:42px;height:23px}.thumb:before{width:28px;height:18px}.thumb:after{font-size:12px}.item span{font-size:10px}
 }
-#toast{position:fixed;z-index:50;left:50%;bottom:126px;transform:translate(-50%,20px);opacity:0;padding:10px 15px;border-radius:12px;background:rgba(12,43,72,.92);border:1px solid #2d83bc;transition:.2s;backdrop-filter:blur(10px)}
-#toast.show{opacity:1;transform:translate(-50%,0)}
+#toast{position:fixed;z-index:2147483000;pointer-events:none;max-width:calc(100% - 32px);text-align:center;left:50%;bottom:126px;transform:translate(-50%,20px);opacity:0;padding:12px 18px;border-radius:12px;background:#0d4f7c;border:2px solid #7fd4ff;color:#fff;font-size:16px;font-weight:700;box-shadow:0 10px 30px rgba(0,0,0,.6);transition:.2s;backdrop-filter:blur(10px)}
+#toast.show{opacity:1;transform:translate(-50%,0)}[hidden]{display:none!important}
 .reference-actions{position:fixed;z-index:32;right:14px;bottom:138px;display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}
 .reference-actions button{font-size:12px;padding:8px 10px;background:rgba(5,22,39,.72)}
 @media(max-width:700px){.reference-actions{right:8px;bottom:96px;gap:5px;z-index:33}.reference-actions button{font-size:10px;padding:7px 8px}#syncBadge{display:none!important}.quick-rotate{display:none}.panel{z-index:60;left:8px;right:8px;top:64px;width:auto;max-height:none;height:calc(100% - 158px);padding:14px;border-radius:16px}.panel h2{font-size:20px;margin-top:10px}body.panel-open .side,body.panel-open .reference-actions{display:none}}
@@ -367,9 +367,17 @@ const REPAIR_QUEUE='factory-repair-pending-v1';
 let pendingRepairs=[],repairSyncBusy=false,repairQueueError=false;
 try{pendingRepairs=JSON.parse(localStorage.getItem(REPAIR_QUEUE)||'[]');if(!Array.isArray(pendingRepairs))throw Error();}catch{repairQueueError=true;}
 function persistPendingRepairs(){if(repairQueueError)throw Error('維修暫存資料無法讀取');localStorage.setItem(REPAIR_QUEUE,JSON.stringify(pendingRepairs));}
+let repairSyncPromise=null;const repairRejectedIds=new Set();
+// 正在同步時再按儲存：等上一輪結束後再跑一輪，新紀錄才不會被誤判成「尚未同步」。
 async function syncPendingRepairs(){
+ while(repairSyncPromise)await repairSyncPromise.catch(()=>{});
+ repairSyncPromise=syncPendingRepairsOnce();
+ try{return await repairSyncPromise;}finally{repairSyncPromise=null;}
+}
+const REPAIR_REJECTED={400:'NAS 不接受這筆資料格式',404:'NAS 找不到這台機器或這筆紀錄（可能已被刪除）',409:'NAS 上已有同編號的不同紀錄',413:'資料太大'};
+async function syncPendingRepairsOnce(){
  if(!canManage()||repairSyncBusy||repairQueueError)return false;
- repairSyncBusy=true;
+ repairSyncBusy=true;const rejected=[];
  try{for(const item of [...pendingRepairs]){
   const action=item.action||'create';
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
@@ -378,6 +386,11 @@ async function syncPendingRepairs(){
    const options={method:action==='delete'?'DELETE':action==='update'?'PUT':'POST',signal:controller.signal};
    if(action!=='delete'){options.headers={'Content-Type':'application/json'};options.body=JSON.stringify(item.record);}
    const response=await apiFetch(url,options);
+   // 被 NAS 明確拒絕的紀錄重送也不會成功；移出待傳清單並告知，避免卡住後面所有紀錄。
+   if(REPAIR_REJECTED[response.status]){
+    const index=pendingRepairs.indexOf(item);if(index>=0)pendingRepairs.splice(index,1);persistPendingRepairs();
+    repairRejectedIds.add(item.record?.id);rejected.push((item.record?.issue||'紀錄').slice(0,20)+'：'+REPAIR_REJECTED[response.status]);continue;
+   }
    if(!response.ok)throw Error('維修紀錄同步失敗 HTTP '+response.status);
    const reply=await response.json();if(!reply.ok)throw Error('NAS 未確認儲存');
   }finally{clearTimeout(timer);}
@@ -391,7 +404,7 @@ async function syncPendingRepairs(){
   }
   const index=pendingRepairs.findIndex(pending=>pending.equipmentId===item.equipmentId&&pending.record?.id===item.record.id&&(pending.action||'create')===action);
   if(index>=0)pendingRepairs.splice(index,1);persistPendingRepairs();
- }if(selected)renderRepairHistory(selected);else renderOpenFaultBadge();return true;}catch(e){toast(e.message+'；本機待傳紀錄保留');return false;}finally{repairSyncBusy=false;}
+ }if(selected)renderRepairHistory(selected);else renderOpenFaultBadge();if(rejected.length)toast('未儲存：'+rejected.join('；'));return true;}catch(e){toast((e.name==='AbortError'?'連線 NAS 逾時':e.message)+'；本機待傳紀錄保留');return false;}finally{repairSyncBusy=false;}
 }
 window.addEventListener('online',()=>void syncPendingRepairs());
 setInterval(()=>{if(document.visibilityState==='visible'&&pendingRepairs.length)void syncPendingRepairs();},30000);
@@ -655,7 +668,10 @@ document.getElementById('repairForm').onsubmit=async e=>{
  try{queueRepair(equipmentId,record,action);}catch{return toast('本機空間不足，尚未儲存');}
  const button=document.getElementById('saveRepairBtn');button.disabled=true;const label=button.textContent;
  try{
+  repairRejectedIds.delete(record.id);
   await syncPendingRepairs();
+  // NAS 拒收：保留表單內容讓使用者修改，錯誤原因已由同步程式顯示。
+  if(repairRejectedIds.has(record.id)){repairPhotoFiles=files;renderRepairPhotoChooser(existing);if(selected&&selected.userData.id===equipmentId)renderRepairHistory(root);return;}
   const stillPending=pendingRepairs.some(item=>item.equipmentId===equipmentId&&item.record?.id===record.id);
   let photoNote='';
   if(!stillPending&&files.length){
@@ -668,7 +684,8 @@ document.getElementById('repairForm').onsubmit=async e=>{
   closeRepairDialog();
   if(selected&&selected.userData.id===equipmentId)renderRepairHistory(root);else{renderOpenFaultBadge();refreshEquipDash();}
   toast((stillPending?'紀錄已保留在此裝置，尚未同步 NAS':(action==='update'?'紀錄已更新至 NAS':fault?'故障紀錄已同步至 NAS':'維修紀錄已同步至 NAS'))+photoNote);
- }finally{button.disabled=false;button.textContent=label;}
+ }catch(error){console.error(error);toast('儲存時發生錯誤：'+(error?.message||error));}
+ finally{button.disabled=false;button.textContent=label;}
 };
 
 const layoutFields=['name','status','cleaningLastDate','cleaningCycleDays','maintenanceLastDate','maintenanceCycleDays','commissionedDate','notes'];
@@ -814,10 +831,15 @@ function setPanelEditable(){['eqName','eqVendor','eqCommissionedDate','eqStatus'
 setPanelEditable();
 function openPanel(r){document.body.classList.add('panel-open');document.getElementById('pn').textContent=r.userData.name;document.getElementById('pt').textContent=r.userData.type;document.getElementById('eqName').value=r.userData.name||'';document.getElementById('eqCommissionedDate').value=r.userData.commissionedDate||'';document.getElementById('eqCommissionedDate').max=taipeiToday();document.getElementById('eqStatus').value=r.userData.status||'正常';document.getElementById('eqCleaningDate').value=r.userData.cleaningLastDate||'';document.getElementById('eqCleaningCycle').value=Number(r.userData.cleaningCycleDays||30);document.getElementById('eqMaintenanceDate').value=r.userData.maintenanceLastDate||'';document.getElementById('eqMaintenanceCycle').value=Number(r.userData.maintenanceCycleDays||180);document.getElementById('eqNotes').value=r.userData.notes||'';document.getElementById('eqId').textContent=r.userData.id||'—';document.getElementById('eqKind').textContent=r.userData.kind||'—';setEquipmentScale(r,r.userData.visualScale||1);setPanelEditable(edit);document.getElementById('panel').classList.add('open');renderInspectionMini(r);refreshEquipmentDates();renderNasReadDetails();renderEquipmentExtras(r);}
 function closePanel(){document.getElementById('panel').classList.remove('open');document.body.classList.remove('panel-open');}
+let toastTimer=0;
 function toast(s){
  const t=document.getElementById('toast');
+ // 開著的彈窗（showModal）會蓋過所有一般元素，提示要放進最上層的彈窗裡才看得到。
+ const open=[...document.querySelectorAll('dialog[open]')];
+ const host=open[open.length-1]||document.getElementById('app')||document.body;
+ if(t.parentElement!==host)host.append(t);
  t.textContent=s;t.classList.add('show');
- setTimeout(()=>t.classList.remove('show'),1500);
+ clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),Math.min(6000,2200+String(s).length*60));
 }
 function getPositionData(){
  return [...groups.values()].map(r=>({id:r.userData.id,name:r.userData.name,type:r.userData.type,kind:r.userData.kind,x:r.position.x,z:r.position.z,rotationY:r.rotation.y,visualScale:r.userData.visualScale||1,level:r.userData.level||'一樓',status:r.userData.status||'正常',cleaningLastDate:r.userData.cleaningLastDate||'',cleaningCycleDays:Number(r.userData.cleaningCycleDays||30),maintenanceLastDate:r.userData.maintenanceLastDate||'',maintenanceCycleDays:Number(r.userData.maintenanceCycleDays||180),commissionedDate:r.userData.commissionedDate||'',repairs:r.userData.serverRepairs||[],notes:encodeEquipmentMetadata(r)}));
