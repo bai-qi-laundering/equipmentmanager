@@ -7,7 +7,7 @@ import {IDBFactory} from 'fake-indexeddb';
 const html=await readFile(new URL('../../index.html',import.meta.url),'utf8');
 const rules=await readFile(new URL('../inspection-rules.mjs',import.meta.url),'utf8');
 const source=html.match(/<script type="module">([\s\S]*?)<\/script>/)[1];
-async function setup(manager=false){
+async function setup(manager=false,override=null){
  const dom=new JSDOM(html,{url:'https://bai-qi-laundering.github.io/equipmentmanager/',runScripts:'outside-only',pretendToBeVisual:true});
  const w=dom.window,calls=[],remote=[];
  w.Headers=Headers;w.AbortController=AbortController;w.TextEncoder=TextEncoder;w.structuredClone=structuredClone;
@@ -22,6 +22,7 @@ async function setup(manager=false){
  else w.localStorage.setItem('baiqiPushMemberV2',JSON.stringify({id:'memberone',name:'測試員工',deviceToken:'b'.repeat(64)}));
  w.fetch=async(url,opts={})=>{
   const path=new URL(url).pathname,method=opts.method||'GET';calls.push({path,method,headers:opts.headers,body:opts.body});
+  const custom=override?.(path,method,opts);if(custom)return custom;
   if(path.includes('repair-photos')||path.endsWith('/photos'))return Response.json({ok:true,repairPhotoVersion:1,photos:[],added:[]});
   if(path.includes('repairs/'))return Response.json({ok:true,id:'repair',deleted:true,repairVersion:1});
   if(path.endsWith('layout'))return Response.json({syncVersion:2,repairVersion:1,positions:[{id:'VERT-01',name:'NAS 洗衣機',type:'洗衣設備',kind:'vertical',x:193,z:-101,status:'正常',cleaning_cycle_days:7,notes:'',version:'1',repairs:[]}]});
@@ -32,7 +33,7 @@ async function setup(manager=false){
   throw Error('unexpected request '+path);
  };
  const context=dom.getInternalVMContext();
- const m=new vm.SourceTextModule(source+`\nglobalThis.hooks={groups,view,canManage,loadRemoteLayout,openPanel,openInspection,editInspection,syncInspectionNas,apiFetch,prepareRepairPhoto,renderMapStatus,getState:()=>inspectionState,getPositionData,rememberScenePose,layoutToScene,setViewMode,factory3dReady};`,{context});
+ const m=new vm.SourceTextModule(source+`\nglobalThis.hooks={groups,view,canManage,loadRemoteLayout,openPanel,openInspection,editInspection,syncInspectionNas,apiFetch,prepareRepairPhoto,renderMapStatus,getState:()=>inspectionState,getPositionData,rememberScenePose,layoutToScene,setViewMode,factory3dReady,toast,queueRepair,syncPendingRepairs,getPendingRepairs:()=>pendingRepairs};`,{context});
  await m.link(()=>new vm.SourceTextModule(rules,{context}));await m.evaluate();
  return {dom,w,h:w.hooks,calls,remote};
 }
@@ -221,4 +222,33 @@ test('ES4 is a separate finishing machine and IRT keeps the side next to N5', as
   assert.equal(h.groups.get('IRT-01').userData.name, 'IRT');
   assert.equal(h.groups.get('IRT-01').userData.repairs.length, 0);
  } finally { dom.window.close(); }
+});
+
+test('messages stay visible above dashboards, overlays and open dialogs',async()=>{
+ const zs=[...html.matchAll(/z-index:(\d+)/g)].map(m=>Number(m[1]));
+ const toastZ=Number(html.match(/#toast\{[^}]*z-index:(\d+)/)[1]);
+ assert.ok(zs.every(z=>z<=toastZ),'toast must sit above every other layer');
+ assert.match(html,/\[hidden\]\{display:none!important\}/);
+ const {dom,w,h}=await setup(true);
+ try{
+  const dialog=w.document.getElementById('repairDialog');dialog.showModal();
+  h.toast('請填寫故障描述');
+  const t=w.document.getElementById('toast');
+  assert.equal(t.parentElement,dialog);assert.equal(t.textContent,'請填寫故障描述');assert.ok(t.classList.contains('show'));
+  dialog.close();h.toast('已儲存');assert.equal(t.parentElement.id,'app');
+ }finally{dom.window.close();}
+});
+
+test('a repair the NAS rejects does not block later repairs',async()=>{
+ const {dom,w,h,calls}=await setup(true,(path,method)=>path.endsWith('/gone-record')&&method==='PUT'?Response.json({error:'repair_not_found'},{status:404}):null);
+ try{
+  await h.loadRemoteLayout();
+  const base={date:'2026-12-01',parts:'',notes:'',cost:null,currency:'TWD',vendor:'',recorder:'',createdAt:'2026-12-01T00:00:00.000Z',type:'故障',status:'待修',reporter:''};
+  h.queueRepair('VERT-01',{...base,id:'gone-record',issue:'已被刪除的故障'},'update');
+  h.queueRepair('VERT-01',{...base,id:'11111111-2222-4333-8444-555555555555',issue:'新的故障'},'create');
+  assert.equal(await h.syncPendingRepairs(),true);
+  assert.equal(h.getPendingRepairs().length,0);
+  assert.ok(calls.some(c=>c.method==='POST'&&c.path==='/api/repairs/VERT-01'));
+  assert.match(w.document.getElementById('toast').textContent,/未儲存：已被刪除的故障：NAS 找不到/);
+ }finally{dom.window.close();}
 });
