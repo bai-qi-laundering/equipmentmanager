@@ -1845,7 +1845,7 @@ function setFactoryCamera(mode,ms=700){
  if(!factory3d.ready)return;
  const c=factory3d.center,T=globalThis.THREE;
  onFactoryResize();
- const phi=mode==='top'?0.001:0.88;
+ const phi=mode==='top'?0.001:(innerWidth<=520?0.6:0.88);
  const theta=mode==='top'?0:(factory3d.homeTheta||0);
  flyFactory({target:new T.Vector3(c.x,0,c.z),radius:factoryFitRadius(phi),phi,theta},ms);
 }
