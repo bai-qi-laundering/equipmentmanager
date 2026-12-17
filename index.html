@@ -302,11 +302,14 @@ function applyFilters(){const q=document.getElementById('search').value.trim().t
 function applyView(){flatMap.style.transform=`translate(${view.x}px,${view.y}px) scale(${view.scale})`;flatMap.style.setProperty('--map-scale',view.scale);syncFlatLabels();}
 function syncFlatLabels(){
  const quiet=document.querySelectorAll('.map-hotspot.label-quiet');
- if(innerWidth>520){quiet.forEach(el=>el.classList.remove('label-quiet'));return;}
- const items=[...document.querySelectorAll('.map-hotspot')].map(el=>{const r=el.getBoundingClientRect();return {el,x:r.left+r.width/2,y:r.top+r.height/2,w:r.width};}).sort((a,b)=>b.w-a.w);
+ if(innerWidth>520){quiet.forEach(el=>el.classList.remove('label-quiet'));document.querySelectorAll('.map-hotspot .live-name').forEach(n=>n.style.translate='');return;}
+ const vr=viewport.getBoundingClientRect(),sc=view.scale||1;
+ document.querySelectorAll('.map-hotspot .live-name').forEach(n=>{n.style.translate='';const r=n.getBoundingClientRect();if(!r.width)return;let dx=0;if(r.right>vr.right-6)dx=vr.right-6-r.right;if(r.left+dx<vr.left+6)dx=vr.left+6-r.left;if(dx)n.style.translate=(dx/sc).toFixed(1)+'px 0';});
+ const rank={issue:4,overdue:3,due:2,stopped:1};
+ const items=[...document.querySelectorAll('.map-hotspot')].filter(el=>!el.disabled).map(el=>{const r=(el.querySelector('.live-name')||el).getBoundingClientRect();return {el,r,pr:rank[el.dataset.state]||0,w:el.getBoundingClientRect().width};}).sort((a,b)=>b.pr-a.pr||b.w-a.w);
  const placed=[];
  for(const it of items){
-  const box={l:it.x-78,r:it.x+78,t:it.y-20,b:it.y+20};
+  const box={l:it.r.left-2,r:it.r.right+2,t:it.r.top-2,b:it.r.bottom+2};
   const hit=placed.some(p=>box.l<p.r&&box.r>p.l&&box.t<p.b&&box.b>p.t);
   it.el.classList.toggle('label-quiet',hit);
   if(!hit)placed.push(box);
@@ -1752,7 +1755,9 @@ function projectFactoryLabels(){
  }
  items.sort((a,b)=>b.pr-a.pr||a.z-b.z);
  const placed=[],ins=factory3d.insets||{top:0,bottom:0};
+ if(innerWidth<=520){const pad=document.getElementById('orbit3dPad'),hr=factory3d.host.getBoundingClientRect();if(pad&&getComputedStyle(pad).display!=='none'){const r=pad.getBoundingClientRect();if(r.width)placed.push({l:r.left-hr.left-4,r:r.right-hr.left+4,t:r.top-hr.top-4,b:r.bottom-hr.top+4});}}
  for(const it of items){
+  if(innerWidth<=520){const half=it.el._w/2+4;it.x=Math.max(half,Math.min(w-half,it.x));}
   const {el}=it,hw=el._w/2+3,top=it.y-el._h*1.2-3,bot=it.y-el._h*.2+3;
   const blocked=top<ins.top-6||bot>h-ins.bottom+el._h||placed.some(r=>it.x-hw<r.r&&it.x+hw>r.l&&top<r.b&&bot>r.t);
   if(blocked&&it.pr<100){el.classList.add('culled');continue;}
@@ -1840,7 +1845,7 @@ function setFactoryCamera(mode,ms=700){
  if(!factory3d.ready)return;
  const c=factory3d.center,T=globalThis.THREE;
  onFactoryResize();
- const phi=mode==='top'?0.001:0.88;
+ const phi=mode==='top'?0.001:(innerWidth<=520?0.6:0.88);
  const theta=mode==='top'?0:(factory3d.homeTheta||0);
  flyFactory({target:new T.Vector3(c.x,0,c.z),radius:factoryFitRadius(phi),phi,theta},ms);
 }
@@ -3035,7 +3040,16 @@ body.dash-open #orbit3dPad,body.dash-open #inspectionEntry,body.dash-open #pushS
 }
 
 /* ===== 手機版面 V2（寬度 ≤ 520）：上方精簡標題列＋下方分頁列，中間全部留給廠區 ===== */
-#phoneTabs,#phoneSearchBtn{display:none}#orbit3dPad>#padMoreBtn{display:none!important}
+#phoneTabs,#phoneSearchBtn{display:none}
+@media(max-width:520px){
+ html body .map-hotspot::after{display:none!important}
+ html body .map-hotspot .live-name{max-width:calc(200px / var(--map-scale,1))!important}
+ html body .map-hotspot[data-state] .live-name::after{margin-left:calc(5px / var(--map-scale,1));font-size:.82em;font-weight:800}
+ html body .map-hotspot[data-state="due"] .live-name::after{content:"今日查檢";color:#fde68a}
+ html body .map-hotspot[data-state="overdue"] .live-name::after{content:"查檢逾期";color:#fdba74}
+ html body .map-hotspot[data-state="issue"] .live-name::after{content:"! 異常";color:#fca5a5}
+ html body .map-hotspot[data-state="stopped"] .live-name::after{content:"停用";color:#cbd5e1}
+}#orbit3dPad>#padMoreBtn{display:none!important}
 @media(max-width:520px){
  html body .top{display:flex!important;flex-wrap:wrap!important;gap:8px!important;padding:8px 10px!important;position:fixed}
  html body .top .logo{flex:1 1 auto!important;height:44px;display:flex;align-items:center;padding-right:108px}
