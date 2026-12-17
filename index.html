@@ -431,6 +431,7 @@ function renderOpenFaultBadge(){
  const badge=document.getElementById('openFaultBadge');if(!badge)return;
  let count=0;groups.forEach(root=>{count+=equipmentRecords(root).filter(isOpenFault).length;});
  badge.textContent='待處理故障 '+count;
+ const tab=document.getElementById('phoneFaultCount');if(tab){tab.textContent=count;tab.hidden=!count;}
 }
 function queueRepair(equipmentId,record,action){
  const same=item=>item.equipmentId===equipmentId&&item.record?.id===record.id;
@@ -1679,7 +1680,9 @@ function syncPhoneChrome(){
  try{
   const root=document.documentElement,top=document.querySelector('.top'),pal=document.querySelector('.palette');
   if(top){const b=top.getBoundingClientRect().bottom;if(b>0)root.style.setProperty('--phone-top',Math.ceil(b)+'px');}
-  if(pal){const r=pal.getBoundingClientRect();if(r.height>0&&r.top<innerHeight)root.style.setProperty('--phone-bottom',Math.ceil(innerHeight-r.top)+'px');}
+  const tabs=document.getElementById('phoneTabs'),tr=tabs&&getComputedStyle(tabs).display!=='none'?tabs.getBoundingClientRect():null;
+  if(tr&&tr.height>0)root.style.setProperty('--phone-bottom',Math.ceil(innerHeight-tr.top)+'px');
+  else if(pal){const r=pal.getBoundingClientRect();if(r.height>0&&r.top<innerHeight)root.style.setProperty('--phone-bottom',Math.ceil(innerHeight-r.top)+'px');}
  }catch(err){}
 }
 function factoryInsets(){
@@ -1696,6 +1699,7 @@ function factoryInsets(){
   if(help&&getComputedStyle(help).display!=='none'){const r=help.getBoundingClientRect();if(r.height>0&&r.top<h*.62)t=Math.max(t,r.bottom);}
  }
  let b=pal&&pal.height&&pal.top<h?Math.max(0,h-pal.top):0;
+ const tabs=document.getElementById('phoneTabs');if(tabs&&getComputedStyle(tabs).display!=='none'){const r=tabs.getBoundingClientRect();if(r.height)b=h-r.top;}
  const pad=document.getElementById('orbit3dPad'),pr=pad?.getBoundingClientRect();
  if(pr&&pr.height&&pr.width>window.innerWidth*.6&&pr.top<h)b=Math.max(b,h-pr.top);
  const narrow=innerWidth<=520;
@@ -3002,8 +3006,8 @@ body.dash-open #orbit3dPad,body.dash-open #inspectionEntry,body.dash-open #pushS
  #flatViewport{top:calc(var(--phone-top,164px) + 106px)!important}
  body.panel-open #faultGlobalBar,body.dash-open #faultGlobalBar,body.inspection-open #faultGlobalBar,body:has(#categoryDrawer:not([hidden])) #faultGlobalBar{display:none!important}
 }
-/* 矮的手機（iPhone SE、mini、瀏覽器網址列佔掉高度）：操作提示文字讓出空間給 3D 畫面 */
-@media(max-width:520px) and (max-height:700px){
+/* 所有手機（含 Pro Max 在 LINE／Safari 內）：隱藏操作提示、分類列改單行，讓出空間給 3D 畫面 */
+@media(max-width:520px){
  .touch-help{display:none!important}
  .top .mode button{min-height:40px!important;padding:6px!important}
  .top select,.top .search{height:40px!important;min-height:40px!important}
@@ -3029,5 +3033,87 @@ body.dash-open #orbit3dPad,body.dash-open #inspectionEntry,body.dash-open #pushS
  .palette .item{flex:0 0 auto!important;width:auto!important;min-height:44px!important;height:44px!important;flex-direction:row!important;gap:6px;padding:0 12px!important;white-space:nowrap}
  .palette .item>:first-child:not(span){transform:scale(.55);margin:0 -10px}
 }
+
+/* ===== 手機版面 V2（寬度 ≤ 520）：上方精簡標題列＋下方分頁列，中間全部留給廠區 ===== */
+#phoneTabs,#phoneSearchBtn{display:none}#orbit3dPad>#padMoreBtn{display:none!important}
+@media(max-width:520px){
+ html body .top{display:flex!important;flex-wrap:wrap!important;gap:8px!important;padding:8px 10px!important;position:fixed}
+ html body .top .logo{flex:1 1 auto!important;height:44px;display:flex;align-items:center;padding-right:108px}
+ html body .top select,html body .top .search{display:none!important}
+ html body .top.searching select,html body .top.searching .search{display:block!important;flex:1 1 100%!important}
+ html body .top .logo{flex-basis:100%!important}
+ html body .top.searching select{flex:0 0 38%!important;width:38%!important;max-width:38%!important;order:2}
+ html body .top.searching .search{order:3}
+ html body .top .mode{order:4}
+ html body .top.searching .search{flex:1 1 0!important}
+ html body #phoneSearchBtn,html body #refreshAllBtn{display:grid!important;place-items:center;position:absolute!important;top:8px;width:44px!important;height:44px!important;min-height:44px!important;padding:0!important;flex:none!important;border-radius:12px;font-size:0!important}
+ html body #phoneSearchBtn{right:60px}
+ html body #refreshAllBtn{right:10px}
+ html body #phoneSearchBtn svg,html body #refreshAllBtn::before{width:22px;height:22px}
+ html body #refreshAllBtn::before{content:"";background:#bae6fd;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 11a8 8 0 0 0-14.7-4.4L4 8'/%3E%3Cpath d='M4 3v5h5'/%3E%3Cpath d='M4 13a8 8 0 0 0 14.7 4.4L20 16'/%3E%3Cpath d='M20 21v-5h-5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 11a8 8 0 0 0-14.7-4.4L4 8'/%3E%3Cpath d='M4 3v5h5'/%3E%3Cpath d='M4 13a8 8 0 0 0 14.7 4.4L20 16'/%3E%3Cpath d='M20 21v-5h-5'/%3E%3C/svg%3E") center/contain no-repeat}
+ html body .top.searching #phoneSearchBtn{background:linear-gradient(180deg,#148ed3,#086eb1)!important;border-color:#45c6ff!important}
+ html body .top .mode{display:grid!important;grid-template-columns:repeat(3,1fr);gap:0!important;padding:3px;border:1px solid rgba(56,189,248,.3);border-radius:12px;background:rgba(3,12,23,.6)}
+ html body .top .mode #resetBtn{display:none!important}
+ html body .top .mode button:not(#refreshAllBtn){min-height:38px!important;height:38px;border:0!important;border-radius:9px!important;background:transparent!important;box-shadow:none!important;font-size:15px!important;padding:0 4px!important;color:#9ec4dc}
+ html body .top .mode button.active:not(#refreshAllBtn){background:linear-gradient(180deg,#148ed3,#086eb1)!important;color:#fff}
+ html body .top .mode button svg{width:16px!important;height:16px!important}
+ /* 原本散在畫面上的按鈕收進下方分頁列 */
+ html body #faultGlobalBar,html body #inspectionEntry,html body #pushSetupBtn,html body .touch-help{display:none!important}
+ html body #phoneTabs{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;z-index:36;left:0;right:0;bottom:0;padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:rgba(6,15,27,.97);border-top:1px solid rgba(56,189,248,.28);box-shadow:0 -8px 24px rgba(0,0,0,.35)}
+ html body #phoneTabs button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:54px;padding:4px 0;border:0;border-radius:12px;background:transparent;box-shadow:none;color:#a7c4d8;font-size:14px;font-weight:700}
+ html body #phoneTabs button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+ html body #phoneTabs button[aria-pressed="true"]{color:#fff;background:rgba(20,142,211,.28)}
+ html body #phoneTabs #phoneTabFault{color:#fecaca}
+ html body #phoneFaultCount{position:absolute;top:2px;left:calc(50% + 6px);min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#dc2626;color:#fff;font-size:13px;line-height:20px;text-align:center}
+ html body #phoneFaultCount[hidden]{display:none}
+ body.panel-open #phoneTabs,body.dash-open #phoneTabs,body.inspection-open #phoneTabs{display:none!important}
+ /* 設備分類：平常收起，點「分類」才從下方展開 */
+ html body .palette{display:none!important}
+ html body.cats-open .palette{display:block!important;position:fixed!important;z-index:35!important;left:8px!important;right:8px!important;width:auto!important;transform:none!important;bottom:calc(var(--phone-bottom,72px) + 8px)!important;top:auto!important;height:auto!important;max-height:none!important;padding:12px!important;border-radius:16px!important}
+ html body.cats-open .palette h3{display:block!important;font-size:15px!important;margin:0 0 8px!important}
+ html body.cats-open .items{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px!important;min-width:0!important;height:auto!important;overflow:visible!important}
+ html body.cats-open .palette .item{width:auto!important;height:auto!important;min-height:76px!important;flex-direction:column!important;padding:8px 4px!important;white-space:normal}
+ html body.cats-open .palette .item>:first-child:not(span){transform:none;margin:0}
+ html body.cats-open #orbit3dPad{display:none!important}
+ /* 3D 控制：右側一小排，常用 4 顆，其他按「⋯」展開 */
+ html body #orbit3dPad{left:auto!important;right:8px!important;top:auto!important;bottom:calc(var(--phone-bottom,72px) + 12px)!important;width:auto!important;transform:none!important;grid-template-columns:44px!important;grid-auto-flow:row;gap:6px!important;padding:5px!important;border-radius:14px!important}
+ html body #orbit3dPad.expanded{grid-template-columns:repeat(2,44px)!important}
+ html body #orbit3dPad>button{width:44px!important;height:44px!important;min-height:44px!important}
+ html body #orbit3dPad:not(.expanded)>#rotL3d,html body #orbit3dPad:not(.expanded)>#rotR3d,html body #orbit3dPad:not(.expanded)>#tiltUp3d,html body #orbit3dPad:not(.expanded)>#tiltDown3d,html body #orbit3dPad:not(.expanded)>#autoRotate3d,html body #orbit3dPad:not(.expanded)>#orbitPanBtn:not(.active):not([aria-pressed="true"]),html body #orbit3dPad:not(.expanded)>#layoutEdit3d:not(.active):not([aria-pressed="true"]){display:none!important}
+ html body #orbit3dPad>#padMoreBtn{display:grid!important;order:99;font-size:22px!important;font-weight:900;color:#bae6fd!important}
+ html body #orbit3dPad #compass3d svg{width:34px!important;height:34px!important}
+ /* 平面地圖：上下貼齊標題列與分頁列 */
+ html body #flatViewport{top:calc(var(--phone-top,110px) + 6px)!important;bottom:var(--phone-bottom,72px)!important}
+ html body .map-tools{bottom:calc(var(--phone-bottom,72px) + 10px)!important}
+ html body #categoryDrawer{bottom:calc(var(--phone-bottom,72px) + 8px)!important}
+ html body #toast{bottom:calc(var(--phone-bottom,72px) + 16px)!important}
+}
 </style>
+<nav id="phoneTabs" aria-label="手機功能列">
+<button type="button" id="phoneTabCats" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>設備分類</button>
+<button type="button" id="phoneTabCheck"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M8.5 12.5l2.5 2.5 4.5-5"/></svg>查檢清單</button>
+<button type="button" id="phoneTabFault"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 2.8 19.5h18.4L12 4Z"/><path d="M12 10v4.5M12 17.2v.3"/></svg>回報故障<span id="phoneFaultCount" hidden>0</span></button>
+<button type="button" id="phoneTabPush"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15L6 16Z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>通知設定</button>
+</nav>
+<script>
+(()=>{
+ const $=id=>document.getElementById(id),top=document.querySelector('.top'),pad=$('orbit3dPad');
+ const relayout=()=>dispatchEvent(new Event('resize'));
+ const sb=document.createElement('button');sb.type='button';sb.id='phoneSearchBtn';sb.setAttribute('aria-label','搜尋與篩選設備');sb.setAttribute('aria-expanded','false');
+ sb.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>';
+ top.appendChild(sb);
+ sb.onclick=()=>{const on=top.classList.toggle('searching');sb.setAttribute('aria-expanded',on);if(on)setTimeout(()=>$('search').focus(),0);relayout();};
+ $('refreshAllBtn').setAttribute('aria-label','同步資料');
+ if(pad){const more=document.createElement('button');more.type='button';more.id='padMoreBtn';more.textContent='⋯';more.setAttribute('aria-label','更多視角操作');more.setAttribute('aria-expanded','false');pad.appendChild(more);
+  more.onclick=()=>{const on=pad.classList.toggle('expanded');more.setAttribute('aria-expanded',on);more.textContent=on?'×':'⋯';};}
+ const cats=$('phoneTabCats'),setCats=on=>{document.body.classList.toggle('cats-open',on);cats.setAttribute('aria-pressed',on);};
+ cats.onclick=()=>setCats(!document.body.classList.contains('cats-open'));
+ $('items').addEventListener('click',()=>setCats(false));
+ $('phoneTabCheck').onclick=()=>{setCats(false);$('inspectionEntry').click();};
+ $('phoneTabFault').onclick=()=>{setCats(false);$('addFaultGlobal').click();};
+ $('phoneTabPush').onclick=()=>{setCats(false);$('pushSetupBtn').click();};
+ const fc=$('phoneFaultCount'),m=/(\d+)/.exec($('openFaultBadge')?.textContent||'');if(m){fc.textContent=m[1];fc.hidden=m[1]==='0';}
+ relayout();
+})();
+</script>
 </body></html>
