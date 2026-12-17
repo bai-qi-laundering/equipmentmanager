@@ -1687,7 +1687,7 @@ function factoryInsets(){
  const top=document.querySelector('.top')?.getBoundingClientRect(),pal=document.querySelector('.palette')?.getBoundingClientRect();
  let t=top&&top.height?Math.max(0,top.bottom):0;
  if(innerWidth<=520){
-  for(const id of ['inspectionEntry','pushSetupBtn']){
+  for(const id of ['inspectionEntry','pushSetupBtn','faultGlobalBar']){
    const el=document.getElementById(id);if(!el)continue;
    const s=getComputedStyle(el);if(s.display==='none'||s.visibility==='hidden')continue;
    const r=el.getBoundingClientRect();if(r.height>0&&r.top<h*.62)t=Math.max(t,r.bottom);
@@ -2993,6 +2993,41 @@ body.dash-open #orbit3dPad,body.dash-open #inspectionEntry,body.dash-open #pushS
  .parts-del{min-height:44px!important;font-size:16px!important}
  .parts-tools button,.parts-import,#partsDialog footer button,#photoViewer header button{min-height:44px!important;font-size:16px!important}
  #toast{font-size:16px;max-width:calc(100vw - 24px)}
+ /* 故障列排進手機上方的按鈕堆疊：第 1 列 查檢清單／通知設定，第 2 列 新增故障／待處理故障，不再壓到頂部列 */
+ #faultGlobalBar{top:calc(var(--phone-top,164px) + 56px)!important;left:8px!important;right:8px!important;max-width:none!important;flex-direction:row!important;align-items:stretch!important;gap:12px!important}
+ #faultGlobalBar>*{flex:1 1 0;min-width:0;height:44px;justify-content:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #addFaultGlobal{padding:0 10px!important}
+ #openFaultBadge{border-radius:12px!important}
+ .touch-help{top:calc(var(--phone-top,164px) + 106px)!important}
+ #flatViewport{top:calc(var(--phone-top,164px) + 106px)!important}
+ body.panel-open #faultGlobalBar,body.dash-open #faultGlobalBar,body.inspection-open #faultGlobalBar,body:has(#categoryDrawer:not([hidden])) #faultGlobalBar{display:none!important}
+}
+/* 矮的手機（iPhone SE、mini、瀏覽器網址列佔掉高度）：操作提示文字讓出空間給 3D 畫面 */
+@media(max-width:520px) and (max-height:700px){
+ .touch-help{display:none!important}
+ .top .mode button{min-height:40px!important;padding:6px!important}
+ .top select,.top .search{height:40px!important;min-height:40px!important}
+ .palette{padding:6px 8px!important}
+ .palette h3{display:none!important}
+ .palette .item{flex:0 0 auto!important;width:auto!important;min-height:48px!important;height:48px!important;flex-direction:row!important;gap:6px;padding:0 12px!important;white-space:nowrap}
+ .palette .item>:first-child:not(span){transform:scale(.6);margin:0 -8px}
+ #orbit3dPad button,#orbit3dPad #compass3d{height:40px!important;min-height:40px!important}
+}
+/* 手機橫放：控制盤排成一列、故障按鈕改成橫向，避免蓋住頂部列和下方分類 */
+@media(max-height:500px) and (orientation:landscape){
+ #orbit3dPad{left:50%!important;right:auto!important;transform:translateX(-50%)!important;grid-template-columns:repeat(11,34px)!important;gap:3px!important;padding:4px!important}
+ #orbit3dPad button,#orbit3dPad #compass3d{width:34px!important;height:34px!important}
+ #orbit3dPad #compass3d svg{width:30px!important;height:30px!important}
+ #faultGlobalBar{top:calc(var(--phone-top,100px) + 8px)!important;flex-direction:row!important;align-items:center!important}
+ #addFaultGlobal,#openFaultBadge{min-height:34px!important;padding:4px 10px!important;font-size:13px!important}
+ #inspectionEntry{top:calc(var(--phone-top,100px) + 8px)!important}
+ #pushSetupBtn{top:calc(var(--phone-top,100px) + 50px)!important}
+ .touch-help,#modelVersion{display:none!important}
+ .palette{height:auto!important;padding:6px 8px!important}
+ .palette h3{display:none!important}
+ .items{height:auto!important}
+ .palette .item{flex:0 0 auto!important;width:auto!important;min-height:44px!important;height:44px!important;flex-direction:row!important;gap:6px;padding:0 12px!important;white-space:nowrap}
+ .palette .item>:first-child:not(span){transform:scale(.55);margin:0 -10px}
 }
 </style>
 </body></html>
