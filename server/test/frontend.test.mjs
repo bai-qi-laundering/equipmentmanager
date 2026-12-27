@@ -252,3 +252,37 @@ test('a repair the NAS rejects does not block later repairs',async()=>{
   assert.match(w.document.getElementById('toast').textContent,/未儲存：已被刪除的故障：NAS 找不到/);
  }finally{dom.window.close();}
 });
+
+// 手機瀏覽器本機空間（約 5MB）滿了：只要 NAS 收得到，故障紀錄仍要存進 NAS，不能卡在「本機空間不足」。
+async function submitFaultWithFullStorage(override){
+ const env=await setup(true,override);
+ const {w}=env,proto=w.Storage.prototype,real=proto.setItem;
+ w.localStorage.setItem('factoryPartsV1','x'.repeat(1000));
+ let full=true;
+ proto.setItem=function(k,v){if(full&&k!=='factoryPartsV1')throw new w.DOMException('quota','QuotaExceededError');return real.call(this,k,v);};
+ w.document.getElementById('addFaultGlobal').click();
+ const d=w.document;
+ d.getElementById('repairEquipment').value='N5-01';
+ d.getElementById('repairDate').value='2026-12-01';
+ d.getElementById('repairStatus').value='待修';
+ d.getElementById('repairIssue').value='皮帶斷掉';
+ await d.getElementById('repairForm').onsubmit(new w.Event('submit',{cancelable:true}));
+ return {...env,stopFull:()=>{full=false;}};
+}
+test('a full phone storage still saves a fault to NAS',async()=>{
+ const {dom,w,h,calls}=await submitFaultWithFullStorage();
+ try{
+  assert.ok(calls.some(c=>c.method==='POST'&&c.path.includes('/api/repairs/N5-01')),'fault must be sent to NAS');
+  assert.equal(h.getPendingRepairs().length,0);
+  assert.match(w.document.getElementById('toast').textContent,/故障紀錄已同步至 NAS/);
+  assert.equal(w.localStorage.getItem('factoryPartsV1'),null,'re-downloadable caches are cleared to make room');
+ }finally{dom.window.close();}
+});
+test('a full phone storage with NAS unreachable says the fault was not saved',async()=>{
+ const {dom,w,h}=await submitFaultWithFullStorage((path)=>{if(path.includes('repairs/'))throw new TypeError('Failed to fetch');});
+ try{
+  assert.equal(h.getPendingRepairs().length,0,'nothing is left half-saved');
+  assert.match(w.document.getElementById('toast').textContent,/空間已滿.*連不上 NAS.*尚未儲存/);
+  assert.equal(w.document.getElementById('repairDialog').hasAttribute('open'),true,'the form stays open so nothing typed is lost');
+ }finally{dom.window.close();}
+});

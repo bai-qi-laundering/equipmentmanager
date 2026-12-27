@@ -368,8 +368,31 @@ function encodeEquipmentMetadata(root){const d=root.userData;if(!d.metadataEnvel
 let faultLimit=20,repairLimit=20,repairEquipmentId=null,repairEditingId=null,repairMode='repair',repairPhotoFiles=[];
 const REPAIR_QUEUE='factory-repair-pending-v1';
 let pendingRepairs=[],repairSyncBusy=false,repairQueueError=false;
-try{pendingRepairs=JSON.parse(localStorage.getItem(REPAIR_QUEUE)||'[]');if(!Array.isArray(pendingRepairs))throw Error();}catch{repairQueueError=true;}
-function persistPendingRepairs(){if(repairQueueError)throw Error('維修暫存資料無法讀取');localStorage.setItem(REPAIR_QUEUE,JSON.stringify(pendingRepairs));}
+try{pendingRepairs=JSON.parse(localStorage.getItem(REPAIR_QUEUE)||'[]');if(!Array.isArray(pendingRepairs))throw Error();}catch{pendingRepairs=[];try{const raw=localStorage.getItem(REPAIR_QUEUE);if(raw!==null){localStorage.setItem(REPAIR_QUEUE+'-unreadable-'+Date.now(),raw);localStorage.removeItem(REPAIR_QUEUE);}}catch{repairQueueError=true;}}
+// 瀏覽器每個網站只有約 5MB 本機空間。寫不進去時，先清掉可以從 NAS 重新下載的快取再試一次。
+function isQuotaError(e){return !!e&&(e.name==='QuotaExceededError'||e.name==='NS_ERROR_DOM_QUOTA_REACHED'||e.code===22||e.code===1014);}
+function freeLocalCaches(){
+ let freed=0;const drop=key=>{const v=localStorage.getItem(key);if(v!==null){freed+=v.length;localStorage.removeItem(key);}};
+ try{drop('factoryPartsV1');drop('factory3dPositions');
+  const dirty=JSON.parse(localStorage.getItem('factoryFixedPendingIds')||'[]');
+  if(!Array.isArray(dirty)||!dirty.length)drop('factory3dPositions_C_STYLE_V2');
+ }catch{}
+ return freed;
+}
+function storeLocal(key,value){
+ try{localStorage.setItem(key,value);}
+ catch(e){if(!isQuotaError(e)||!freeLocalCaches())throw e;localStorage.setItem(key,value);}
+}
+function localUsageSummary(){
+ const names={'factory-inspection-v1':'查檢資料','factory3dPositions_C_STYLE_V2':'設備資料','factoryPartsV1':'零件備品','factory-repair-pending-v1':'待傳維修'};
+ let total=0;const rows=[];
+ try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i),n=(k.length+(localStorage.getItem(k)||'').length)*2;total+=n;rows.push([names[k]||k,n]);}}catch{}
+ rows.sort((a,b)=>b[1]-a[1]);const mb=n=>(n/1048576).toFixed(1)+'MB';
+ return '本機已用 '+mb(total)+(rows.length?'，最大：'+rows[0][0]+' '+mb(rows[0][1]):'');
+}
+function persistPendingRepairs(){if(repairQueueError)throw Error('維修暫存資料無法讀取');if(pendingRepairs.length)storeLocal(REPAIR_QUEUE,JSON.stringify(pendingRepairs));else localStorage.removeItem(REPAIR_QUEUE);}
+// NAS 已確認後才更新暫存；暫存寫不進去不影響 NAS 上已存好的資料（重送時 NAS 會去重）。
+function persistPendingRepairsQuietly(){try{persistPendingRepairs();}catch(e){console.warn('維修暫存未更新',e);}}
 let repairSyncPromise=null;const repairRejectedIds=new Set();
 // 正在同步時再按儲存：等上一輪結束後再跑一輪，新紀錄才不會被誤判成「尚未同步」。
 async function syncPendingRepairs(){
@@ -391,7 +414,7 @@ async function syncPendingRepairsOnce(){
    const response=await apiFetch(url,options);
    // 被 NAS 明確拒絕的紀錄重送也不會成功；移出待傳清單並告知，避免卡住後面所有紀錄。
    if(REPAIR_REJECTED[response.status]){
-    const index=pendingRepairs.indexOf(item);if(index>=0)pendingRepairs.splice(index,1);persistPendingRepairs();
+    const index=pendingRepairs.indexOf(item);if(index>=0)pendingRepairs.splice(index,1);persistPendingRepairsQuietly();
     repairRejectedIds.add(item.record?.id);rejected.push((item.record?.issue||'紀錄').slice(0,20)+'：'+REPAIR_REJECTED[response.status]);continue;
    }
    if(!response.ok)throw Error('維修紀錄同步失敗 HTTP '+response.status);
@@ -406,7 +429,7 @@ async function syncPendingRepairsOnce(){
    else list.push(item.record);
   }
   const index=pendingRepairs.findIndex(pending=>pending.equipmentId===item.equipmentId&&pending.record?.id===item.record.id&&(pending.action||'create')===action);
-  if(index>=0)pendingRepairs.splice(index,1);persistPendingRepairs();
+  if(index>=0)pendingRepairs.splice(index,1);persistPendingRepairsQuietly();
  }if(selected)renderRepairHistory(selected);else renderOpenFaultBadge();if(rejected.length)toast('未儲存：'+rejected.join('；'));return true;}catch(e){toast((e.name==='AbortError'?'連線 NAS 逾時':e.message)+'；本機待傳紀錄保留');return false;}finally{repairSyncBusy=false;}
 }
 window.addEventListener('online',()=>void syncPendingRepairs());
@@ -608,10 +631,16 @@ async function deleteRepairRecord(equipmentId,record){
  const preview=String(record.issue||'').replace(/\s+/g,' ').slice(0,40);
  if(!confirm('確定刪除這筆'+kind+'紀錄？\n'+(record.date||'日期未填')+'　'+preview+'\n刪除後無法復原。'))return;
  let queued;
- try{queued=queueRepair(equipmentId,record,'delete');}catch{return toast('本機空間不足，尚未刪除');}
+ let localFailed=null;
+ try{queued=queueRepair(equipmentId,record,'delete');}catch(e){localFailed=e;}
  const root=groups.get(equipmentId);
  if(selected&&root&&selected.userData.id===equipmentId)renderRepairHistory(root);else{renderOpenFaultBadge();refreshEquipDash();}
  const saved=await syncPendingRepairs();
+ if(localFailed&&pendingRepairs.some(item=>item.equipmentId===equipmentId&&item.record?.id===record.id&&item.action==='delete')){
+  for(let i=pendingRepairs.length-1;i>=0;i--)if(pendingRepairs[i].equipmentId===equipmentId&&pendingRepairs[i].record?.id===record.id&&pendingRepairs[i].action==='delete'){pendingRepairs.splice(i,1);break;}
+  if(selected&&root&&selected.userData.id===equipmentId)renderRepairHistory(root);else{renderOpenFaultBadge();refreshEquipDash();}
+  return toast((isQuotaError(localFailed)?'手機本機空間已滿（'+localUsageSummary()+'），且目前連不上 NAS':'無法寫入手機暫存，且目前連不上 NAS')+'，尚未刪除');
+ }
  toast(saved?'紀錄已刪除':queued==='local'?'紀錄已刪除':'刪除已保留在此裝置，尚未同步 NAS');
 }
 document.getElementById('moreFaultsBtn').onclick=()=>{if(selected){faultLimit+=20;renderRepairHistory(selected);}};
@@ -669,7 +698,8 @@ document.getElementById('repairForm').onsubmit=async e=>{
  if(repairEditingId)record.updatedAt=new Date().toISOString();
  const files=repairPhotoFiles.slice();repairPhotoFiles=[];
  const action=repairEditingId?'update':'create';
- try{queueRepair(equipmentId,record,action);}catch{return toast('本機空間不足，尚未儲存');}
+ let localFailed=null;
+ try{queueRepair(equipmentId,record,action);}catch(e){localFailed=e;}
  const button=document.getElementById('saveRepairBtn');button.disabled=true;const label=button.textContent;
  try{
   repairRejectedIds.delete(record.id);
@@ -677,6 +707,12 @@ document.getElementById('repairForm').onsubmit=async e=>{
   // NAS 拒收：保留表單內容讓使用者修改，錯誤原因已由同步程式顯示。
   if(repairRejectedIds.has(record.id)){repairPhotoFiles=files;renderRepairPhotoChooser(existing);if(selected&&selected.userData.id===equipmentId)renderRepairHistory(root);return;}
   const stillPending=pendingRepairs.some(item=>item.equipmentId===equipmentId&&item.record?.id===record.id);
+  if(localFailed&&stillPending){
+   // 手機存不下、NAS 也沒收到：撤回，避免使用者以為已儲存。
+   for(let i=pendingRepairs.length-1;i>=0;i--)if(pendingRepairs[i].equipmentId===equipmentId&&pendingRepairs[i].record?.id===record.id&&(pendingRepairs[i].action||'create')===action){pendingRepairs.splice(i,1);break;}
+   repairPhotoFiles=files;if(selected&&selected.userData.id===equipmentId)renderRepairHistory(root);
+   return toast((isQuotaError(localFailed)?'手機本機空間已滿（'+localUsageSummary()+'），且目前連不上 NAS':'無法寫入手機暫存（'+(localFailed.message||localFailed)+'），且目前連不上 NAS')+'，尚未儲存，請連上網路後再按一次儲存');
+  }
   let photoNote='';
   if(!stillPending&&files.length){
    button.textContent='正在上傳照片…';
