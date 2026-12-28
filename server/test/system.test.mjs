@@ -4,7 +4,7 @@ import {PGlite} from '@electric-sql/pglite';
 import {readFile} from 'node:fs/promises';
 import {createHash, randomUUID} from 'node:crypto';
 import sharp from 'sharp';
-import {REPAIR_PHOTO_MAX_BYTES} from '../repair-photos.mjs';
+import {REPAIR_PHOTO_MAX_BYTES,REPAIR_VIDEO_MAX_BYTES,sniffVideo,parseByteRange} from '../repair-photos.mjs';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {createServer} from 'node:http';
@@ -241,6 +241,55 @@ test('repair photos append under concurrency, survive edits, and are not world-g
  assert.equal((await fetch(base+'/api/repair-photos/'+photo.id+'/image?access='+access)).status,404);
 });
 
+function box(type,body){const head=Buffer.alloc(8);head.writeUInt32BE(8+body.length);head.write(type,4,'ascii');return Buffer.concat([head,body]);}
+function fakeMp4(bytes=3000,brand='isom'){const media=Buffer.alloc(bytes);for(let i=0;i<bytes;i++)media[i]=i%251;return Buffer.concat([box('ftyp',Buffer.from(brand+'\0\0\0\0'+brand)),box('moov',Buffer.alloc(40)),box('mdat',media)]);}
+async function postVideo(repairId,bytes,{token=key,source,root=base,editor=false,type='video/mp4',by}={}){
+ const headers={'Content-Type':type,Authorization:'Bearer '+token};if(source)headers['X-Photo-Source']=source;if(by)headers['X-Photo-By']=by;
+ const r=await fetch(root+(editor?'/api/editor-repairs/':'/api/repairs/')+'VERT-01/'+repairId+'/videos',{method:'POST',headers,body:bytes});
+ return {status:r.status,body:await r.json().catch(()=>({}))};
+}
+const newRepair=(issue,type)=>({id:randomUUID(),date:today,issue,parts:'',notes:'',cost:null,currency:'TWD',vendor:'',recorder:'王小明',type,...(type==='故障'?{status:'待修'}:{}),createdAt:new Date().toISOString()});
+
+test('video sniffing rejects cut-off files, pictures and sound; ranges are parsed',()=>{
+ const whole=fakeMp4();assert.equal(sniffVideo(whole),'video/mp4');assert.equal(sniffVideo(fakeMp4(10,'qt  ')),'video/quicktime');
+ assert.equal(sniffVideo(whole.subarray(0,whole.length-1)),null);assert.equal(sniffVideo(fakeMp4(10,'heic')),null);assert.equal(sniffVideo(fakeMp4(10,'M4A ')),null);assert.equal(sniffVideo(Buffer.alloc(100)),null);
+ assert.deepEqual(parseByteRange('bytes=0-1',10),{start:0,end:1});assert.deepEqual(parseByteRange('bytes=4-',10),{start:4,end:9});assert.deepEqual(parseByteRange('bytes=-3',10),{start:7,end:9});assert.deepEqual(parseByteRange('bytes=5-99',10),{start:5,end:9});
+ assert.equal(parseByteRange('bytes=10-',10),false);assert.equal(parseByteRange('bytes=1-2,4-5',10),null);assert.equal(parseByteRange(undefined,10),null);
+});
+
+test('repair videos attach to faults and repairs, stream ranges, survive edits and are deleted',async()=>{
+ assert.equal((await (await fetch(base+'/api/health')).json()).repairVideoVersion,1);
+ for(const type of ['故障','維修']){
+  const repair=newRepair('怪音',type);assert.equal((await call('/api/repairs/VERT-01',repair)).status,200);
+  const bytes=fakeMp4(2.5*1024*1024);
+  const first=await postVideo(repair.id,bytes,{source:'line-v1',by:encodeURIComponent('王小明')});
+  assert.equal(first.status,200,JSON.stringify(first.body));assert.equal(first.body.added.length,1);assert.equal(first.body.videos[0].by,'王小明');assert.equal(first.body.videos[0].size,bytes.length);
+  const again=await postVideo(repair.id,bytes,{source:'line-v1'});assert.equal(again.status,200);assert.equal(again.body.added.length,0);assert.equal(again.body.videos.length,1);
+  assert.equal((await postPhoto(repair.id,await tinyJpeg())).status,200);
+  const url=new URL(first.body.videos[0].url),path=base+url.pathname+url.search;
+  const all=await fetch(path);assert.equal(all.status,200);assert.equal(all.headers.get('content-type'),'video/mp4');assert.equal(all.headers.get('accept-ranges'),'bytes');assert.deepEqual(Buffer.from(await all.arrayBuffer()),bytes);
+  const part=await fetch(path,{headers:{Range:'bytes=1048570-2097160'}});assert.equal(part.status,206);assert.equal(part.headers.get('content-range'),`bytes 1048570-2097160/${bytes.length}`);assert.deepEqual(Buffer.from(await part.arrayBuffer()),bytes.subarray(1048570,2097161));
+  assert.equal((await fetch(path,{headers:{Range:'bytes='+bytes.length+'-'}})).status,416);
+  assert.equal((await fetch(base+url.pathname)).status,404);assert.equal((await fetch(base+url.pathname+'?access='+'0'.repeat(64))).status,404);
+  const put=await call('/api/repairs/VERT-01/'+repair.id,{...repair,issue:'改過',updatedAt:new Date().toISOString()},key,'PUT');
+  assert.equal(put.body.repair.videos.length,1);assert.equal(put.body.repair.photos.length,1);
+  assert.equal((await call('/api/repairs/VERT-01',{...repair,issue:'改過',updatedAt:put.body.repair.updatedAt})).status,200);
+  assert.equal((await call('/api/repairs/VERT-01/'+repair.id,undefined,key,'DELETE')).body.deleted,true);
+  assert.equal((await query('SELECT count(*)::int AS n FROM repair_videos')).rows[0].n,0);
+ }
+});
+
+test('repair videos enforce type, size, count and record',async()=>{
+ const repair=newRepair('上限','故障');await call('/api/repairs/VERT-01',repair);
+ assert.equal((await postVideo(repair.id,await tinyJpeg())).body.error,'invalid_video');
+ const whole=fakeMp4();assert.equal((await postVideo(repair.id,whole.subarray(0,2000))).body.error,'invalid_video');
+ const big=await postVideo(repair.id,Buffer.alloc(REPAIR_VIDEO_MAX_BYTES+1));assert.equal(big.status,413);assert.equal(big.body.error,'video_too_large');
+ assert.equal((await postVideo(randomUUID(),whole)).body.error,'repair_not_found');
+ const results=await Promise.all([1,2,3,4,5,6].map(n=>postVideo(repair.id,fakeMp4(100+n),{source:'line-'+n})));
+ assert.equal(results.filter(r=>r.status===200).length,5);assert.equal(results.find(r=>r.status!==200).body.error,'repair_video_limit');
+ await call('/api/repairs/VERT-01/'+repair.id,undefined,key,'DELETE');
+});
+
 test('gateway forwards device tokens only to scoped endpoints; rejects layout and repairs',async()=>{
  const probe=createServer().listen(0,'127.0.0.1');await once(probe,'listening');const port=probe.address().port;await new Promise(r=>probe.close(r));
  gateway=spawn(process.execPath,['../public-gateway.mjs'],{cwd:new URL('..',import.meta.url),env:{...process.env,API_ACCESS_KEYS:key,API_HOST:'127.0.0.1',API_PORT:String(api.address().port),GATEWAY_PORT:String(port)},stdio:'pipe'});
@@ -283,6 +332,18 @@ test('gateway forwards device tokens only to scoped endpoints; rejects layout an
  const thumb=await fetch(root+'/api/device-repair-photos/'+shot.id+'/thumbnail',{headers:{Authorization:'Bearer '+device}});
  assert.equal(thumb.status,200);
  assert.equal((await fetch(root+'/api/repairs/VERT-01/'+photoFault.id+'/photos',{method:'POST',headers:{'Content-Type':'image/jpeg'},body:jpeg})).status,401);
+ const clip=fakeMp4(4*1024*1024);
+ assert.equal((await postVideo(photoFault.id,clip,{token:device,editor:true,root})).status,403);
+ assert.equal((await postVideo(photoFault.id,clip,{token:device,root})).status,401);
+ const film=await postVideo(photoFault.id,clip,{token:edit,editor:true,root,source:'line-gw-v'});assert.equal(film.status,200,JSON.stringify(film.body));
+ const filmUrl=new URL(film.body.added[0].url),watchUrl=new URL(film.body.added[0].watchUrl);
+ assert.equal((await fetch(root+filmUrl.pathname)).status,401);assert.equal((await fetch(root+filmUrl.pathname+'?access='+'f'.repeat(64))).status,404);
+ const cut=await fetch(root+filmUrl.pathname+filmUrl.search,{headers:{Range:'bytes=0-1'}});
+ assert.equal(cut.status,206);assert.equal(cut.headers.get('content-range'),'bytes 0-1/'+clip.length);assert.equal(cut.headers.get('content-length'),'2');assert.equal((await cut.arrayBuffer()).byteLength,2);
+ assert.deepEqual(Buffer.from(await (await fetch(root+filmUrl.pathname+filmUrl.search)).arrayBuffer()),clip);
+ const watch=await fetch(root+watchUrl.pathname+watchUrl.search);assert.equal(watch.status,200);assert.match(watch.headers.get('content-type'),/text\/html/);assert.match(await watch.text(),/<video controls playsinline/);
+ const quit=new AbortController(),half=await fetch(root+filmUrl.pathname+filmUrl.search,{signal:quit.signal});await half.body.getReader().read();quit.abort();
+ assert.equal((await fetch(root+'/api/health')).status,200);
  const parts={items:[{id:'p1',name:'皮帶',partNo:'BLT-52',stock:5}],expectedRevision:0};
  assert.equal((await call('/api/editor-parts/VERT-01',parts,device,'PUT',root)).status,403);
  assert.equal((await call('/api/parts/VERT-01',parts,device,'PUT',root)).status,401);

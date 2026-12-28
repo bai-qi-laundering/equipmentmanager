@@ -214,6 +214,26 @@ Authorization: Bearer <64位管理員金鑰>
 
 網頁上傳前會先把最長邊縮到 2000、JPEG 0.8。手機解不開的 HEIC 會把原檔送上（仍受 25 MB 限制），由 NAS 轉換。
 
+## 故障與維修影片
+
+故障和維修紀錄都可以有影片，每筆最多 5 支，每支上限 50 MiB。`GET /api/layout` 的紀錄若有影片，會帶上 `videos` 陣列：
+
+```json
+"videos": [{"id": "…", "url": "…/api/repair-videos/<id>/video?access=…", "watchUrl": "…/api/repair-videos/<id>/watch?access=…", "type": "video/mp4", "size": 1234567, "createdAt": "…", "by": "王小明"}]
+```
+
+`url` 是影片本身（支援 Range，iPhone 才能播放）；`watchUrl` 是可以直接貼到 LINE 的播放頁。兩個網址都一定要帶正確的 `access`，拿到網址的人就能看。
+
+上傳：`POST /api/repairs/:equipmentId/:repairId/videos`，手機編輯走 `/api/editor-repairs/...`。body 是一支 MP4／MOV 原始檔；標頭與照片相同（`X-Photo-Id`、`X-Photo-Source`、`X-Photo-By`）。成功回 `200 {"ok":true,"repairVideoVersion":1,"videos":[...],"added":[...]}`。
+
+| 狀況 | 回應 |
+| --- | --- |
+| 超過 50 MiB | `413 video_too_large` |
+| 不是影片，或檔案不完整 | `400 invalid_video` |
+| 已有 5 支 | `409 repair_video_limit` |
+
+影片原檔存在 Postgres 的 `repair_videos`（API 啟動時自動建立），不轉檔。`PUT` 不會清掉影片，刪除紀錄時一併刪除。`backup-nas.sh` 和更新前的備份都包含影片，備份檔會跟著變大，請留意 NAS 空間。更新完成後 `/api/health` 會有 `repairVideoVersion: 1`，LINE 小助理看到後才開始收影片。
+
 ## AI 問答（百麒大腦，這次不改那個專案）
 
 「AI 問答」不在這個專案。它在 [companybrain](https://github.com/bai-qi-laundering/companybrain)：

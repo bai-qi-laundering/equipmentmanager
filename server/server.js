@@ -2,7 +2,7 @@ import express from 'express';
 import {deviceWriteAllowed} from './device-policy.mjs';
 import {startReminderWorker} from './reminders.mjs';
 import {equipmentForMachine} from './inventory-map.mjs';
-import {attachRepairPhotos,readIncomingPhotos,readRepairPhoto,repairForStore,withRepairLock,PhotoRequestError,REPAIR_PHOTO_LIMIT} from './repair-photos.mjs';
+import {attachRepairPhotos,attachRepairVideo,readIncomingPhotos,readIncomingVideo,sendRepairVideo,readRepairPhoto,repairForStore,withRepairLock,PhotoRequestError,REPAIR_PHOTO_LIMIT} from './repair-photos.mjs';
 import pg from 'pg';
 import webpush from 'web-push';
 import { randomBytes, createHash, timingSafeEqual, scryptSync } from 'node:crypto';
@@ -38,6 +38,10 @@ const ensureSchema = async () => {
   await pool.query(`CREATE TABLE IF NOT EXISTS equipment_repairs(equipment_id TEXT NOT NULL,id TEXT NOT NULL,data JSONB NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT now(),PRIMARY KEY(equipment_id,id))`);
   await pool.query(`CREATE TABLE IF NOT EXISTS repair_photos(id UUID PRIMARY KEY,equipment_id TEXT NOT NULL,repair_id TEXT NOT NULL,access_token TEXT NOT NULL,source_key TEXT,by_name TEXT NOT NULL DEFAULT '',width INTEGER NOT NULL,height INTEGER NOT NULL,image BYTEA NOT NULL,thumbnail BYTEA NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT now())`);
   await pool.query(`CREATE UNIQUE INDEX IF NOT EXISTS repair_photos_source_idx ON repair_photos(equipment_id,repair_id,source_key) WHERE source_key IS NOT NULL`);
+  await pool.query(`CREATE TABLE IF NOT EXISTS repair_videos(id UUID PRIMARY KEY,equipment_id TEXT NOT NULL,repair_id TEXT NOT NULL,access_token TEXT NOT NULL,source_key TEXT,by_name TEXT NOT NULL DEFAULT '',content_type TEXT NOT NULL,size INTEGER NOT NULL,video BYTEA NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT now())`);
+  // Uncompressed out-of-line storage: video does not compress, and byte ranges can be read without loading the whole value.
+  await pool.query(`ALTER TABLE repair_videos ALTER COLUMN video SET STORAGE EXTERNAL`);
+  await pool.query(`CREATE UNIQUE INDEX IF NOT EXISTS repair_videos_source_idx ON repair_videos(equipment_id,repair_id,source_key) WHERE source_key IS NOT NULL`);
   await pool.query(`CREATE TABLE IF NOT EXISTS push_deliveries(endpoint TEXT NOT NULL,delivery_day DATE NOT NULL,claimed_until TIMESTAMPTZ NOT NULL,sent_at TIMESTAMPTZ,PRIMARY KEY(endpoint,delivery_day))`);
   await pool.query(`ALTER TABLE inspection_sync_entities ADD COLUMN IF NOT EXISTS created_by TEXT`);
   await pool.query(`CREATE TABLE IF NOT EXISTS checklist_photos (id UUID PRIMARY KEY,equipment_id TEXT NOT NULL,task_id TEXT NOT NULL,name TEXT NOT NULL,width INTEGER NOT NULL,height INTEGER NOT NULL,image BYTEA NOT NULL,thumbnail BYTEA NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT now())`);
@@ -56,7 +60,7 @@ app.use((req, res, next) => {
 app.get('/api/health', async (_req, res) => {
   try {
     await pool.query('SELECT 1');
-    res.json({ ok: true, service: 'equipment-manager-api',photoVersion:1,inspectionVersion:1,pushVersion:1,deviceReadVersion:1,deviceWriteVersion:1,repairVersion:1,repairPhotoVersion:1,enrollmentEditVersion:1,inventoryVersion:2,inventory:{configured:!!inventoryUrl,ok:inventoryCache.ok},pushReady,reminders:reminderWorker?.status||{enabled:false} });
+    res.json({ ok: true, service: 'equipment-manager-api',photoVersion:1,inspectionVersion:1,pushVersion:1,deviceReadVersion:1,deviceWriteVersion:1,repairVersion:1,repairPhotoVersion:1,repairVideoVersion:1,enrollmentEditVersion:1,inventoryVersion:2,inventory:{configured:!!inventoryUrl,ok:inventoryCache.ok},pushReady,reminders:reminderWorker?.status||{enabled:false} });
   } catch (error) {
     res.status(503).json({ ok: false, error: 'database_unavailable' });
   }
@@ -316,6 +320,7 @@ const updateRepair=async(req,res)=>{
     const stored=repairForStore(r);
     const prev=current.rows[0].data;
     if(Array.isArray(prev?.photos)&&prev.photos.length)stored.photos=prev.photos;
+    if(Array.isArray(prev?.videos)&&prev.videos.length)stored.videos=prev.videos;
     await client.query('UPDATE equipment_repairs SET data=$3::jsonb WHERE equipment_id=$1 AND id=$2',[equipmentId,id,JSON.stringify(stored)]);
     await client.query('COMMIT');
     return {status:200,body:{ok:true,id,repairVersion:1,repair:stored}};
@@ -332,6 +337,7 @@ const deleteRepair=async(req,res)=>{
   const result=await withRepairLock(equipmentId,id,async()=>{
    const exists=await pool.query('SELECT 1 FROM equipment WHERE id=$1',[equipmentId]);if(!exists.rowCount)return {status:404,body:{error:'equipment_not_found'}};
    await pool.query('DELETE FROM repair_photos WHERE equipment_id=$1 AND repair_id=$2',[equipmentId,id]);
+   await pool.query('DELETE FROM repair_videos WHERE equipment_id=$1 AND repair_id=$2',[equipmentId,id]);
    const removed=await pool.query('DELETE FROM equipment_repairs WHERE equipment_id=$1 AND id=$2 RETURNING id',[equipmentId,id]);
    return {status:200,body:{ok:true,id,deleted:removed.rowCount>0,repairVersion:1}};
   });
@@ -356,6 +362,19 @@ const loadRepairPhoto=async(req,res)=>{
   res.send(result.bytes);
  }catch{res.status(500).json({error:'photo_load_failed'});}
 };
+const saveRepairVideo=async(req,res)=>{
+ try{
+  const file=await readIncomingVideo(req);
+  res.json(await attachRepairVideo(pool,{equipmentId:req.params.equipmentId,repairId:req.params.repairId,file,by:file.by||req.device?.name||''}));
+ }catch(error){
+  if(error instanceof PhotoRequestError)return res.status(error.status).json(error.body);
+  res.status(500).json({error:'repair_video_save_failed'});
+ }
+};
+const loadRepairVideo=async(req,res)=>{
+ try{await sendRepairVideo(pool,req,res);}
+ catch{if(res.headersSent)res.destroy();else res.status(500).json({error:'video_load_failed'});}
+};
 app.post('/api/repairs/:equipmentId',saveRepair);
 app.post('/api/editor-repairs/:equipmentId',requireEnrolledDevice,requireDeviceEditor,saveRepair);
 app.put('/api/repairs/:equipmentId/:id',updateRepair);
@@ -364,6 +383,9 @@ app.delete('/api/repairs/:equipmentId/:id',deleteRepair);
 app.delete('/api/editor-repairs/:equipmentId/:id',requireEnrolledDevice,requireDeviceEditor,deleteRepair);
 app.post('/api/repairs/:equipmentId/:repairId/photos',saveRepairPhotos);
 app.post('/api/editor-repairs/:equipmentId/:repairId/photos',requireEnrolledDevice,requireDeviceEditor,saveRepairPhotos);
+app.post('/api/repairs/:equipmentId/:repairId/videos',saveRepairVideo);
+app.post('/api/editor-repairs/:equipmentId/:repairId/videos',requireEnrolledDevice,requireDeviceEditor,saveRepairVideo);
+app.get('/api/repair-videos/:id/:variant',loadRepairVideo);
 app.get('/api/repair-photos/:id/:variant',loadRepairPhoto);
 app.get('/api/device-repair-photos/:id/:variant',requireEnrolledDevice,loadRepairPhoto);
 

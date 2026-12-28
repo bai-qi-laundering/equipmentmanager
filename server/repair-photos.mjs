@@ -11,6 +11,10 @@ export const REPAIR_PHOTO_MAX_EDGE=2000;
 export const REPAIR_PHOTO_THUMB_EDGE=480;
 export const REPAIR_PHOTO_JPEG_QUALITY=80;
 export const REPAIR_PHOTO_LIMIT=30;
+// Videos are stored as sent (no transcoding on the NAS). 50 MiB is also the LINE bot's transfer limit.
+export const REPAIR_VIDEO_MAX_BYTES=50*1024*1024;
+export const REPAIR_VIDEO_LIMIT=5;
+const VIDEO_CHUNK=1024*1024;
 const THUMB_QUALITY=70;
 const PHOTO_ID=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const SOURCE_KEY=/^[A-Za-z0-9_.:-]{1,120}$/;
@@ -51,6 +55,7 @@ export function repairForStore(record){
  if(!record||typeof record!=='object'||Array.isArray(record))return record;
  const copy={...record};
  delete copy.photos;
+ delete copy.videos;
  return copy;
 }
 
@@ -79,13 +84,13 @@ function cleanBy(value){
  try{return decodeURIComponent(text).trim().slice(0,200);}catch{return text.trim().slice(0,200);}
 }
 
-function readLimited(req,limit){
+function readLimited(req,limit,error='photo_too_large'){
  return new Promise((resolve,reject)=>{
   const chunks=[];let total=0,settled=false;
   const fail=error=>{if(!settled){settled=true;reject(error);}};
   req.on('data',chunk=>{
    total+=chunk.length;
-   if(total>limit){fail(new PhotoRequestError(413,'photo_too_large',{limitBytes:REPAIR_PHOTO_MAX_BYTES}));req.destroy();}
+   if(total>limit){fail(new PhotoRequestError(413,error,{limitBytes:limit}));req.destroy();}
    else chunks.push(chunk);
   });
   req.on('end',()=>{if(!settled){settled=true;resolve(Buffer.concat(chunks));}});
@@ -218,4 +223,121 @@ export async function readRepairPhoto(pool,id,variant,access){
  if(!rows.length)return {status:404,body:{error:'photo_not_found'}};
  if(access&&!accessMatches(access,rows[0].access_token))return {status:404,body:{error:'photo_not_found'}};
  return {status:200,bytes:rows[0].bytes};
+}
+
+// ---- Repair videos ----
+// Walk the top-level MP4/MOV boxes. A cut-off download has an incomplete mdat or no moov, and would never play.
+export function sniffVideo(buffer){
+ if(!Buffer.isBuffer(buffer)||buffer.length<16||buffer.toString('ascii',4,8)!=='ftyp')return null;
+ const brand=buffer.toString('ascii',8,12).toLowerCase();
+ if(HEIF_BRANDS.has(brand)||brand==='avif'||brand.startsWith('m4a'))return null;
+ const seen=new Set();
+ for(let at=0;at+8<=buffer.length;){
+  let size=buffer.readUInt32BE(at),head=8;const type=buffer.toString('ascii',at+4,at+8);
+  if(size===1){if(at+16>buffer.length)break;size=Number(buffer.readBigUInt64BE(at+8));head=16;}
+  else if(size===0)size=buffer.length-at;
+  if(size<head||at+size>buffer.length)break;
+  seen.add(type);at+=size;
+ }
+ if(!seen.has('moov')||!(seen.has('mdat')||seen.has('moof')))return null;
+ return brand.startsWith('qt')?'video/quicktime':brand.startsWith('3g')?'video/3gpp':'video/mp4';
+}
+
+function videoView(row){
+ const id=String(row.id),base=repairPhotoPublicBase(),access=row.access_token;
+ return {
+  id,
+  url:`${base}/api/repair-videos/${id}/video?access=${access}`,
+  watchUrl:`${base}/api/repair-videos/${id}/watch?access=${access}`,
+  type:row.content_type,
+  size:Number(row.size),
+  createdAt:new Date(row.created_at).toISOString(),
+  by:row.by_name||''
+ };
+}
+
+export async function readIncomingVideo(req){
+ if(Number(req.headers['content-length']||0)>REPAIR_VIDEO_MAX_BYTES)throw new PhotoRequestError(413,'video_too_large',{limitBytes:REPAIR_VIDEO_MAX_BYTES});
+ const buffer=await readLimited(req,REPAIR_VIDEO_MAX_BYTES,'video_too_large');
+ return {buffer,id:header(req,'x-photo-id'),sourceKey:header(req,'x-photo-source'),by:cleanBy(header(req,'x-photo-by'))};
+}
+
+export async function attachRepairVideo(pool,{equipmentId,repairId,file,by}){
+ const type=sniffVideo(file.buffer);
+ if(!type)throw new PhotoRequestError(400,'invalid_video');
+ const id=file.id?String(file.id).toLowerCase():randomUUID(),sourceKey=file.sourceKey?String(file.sourceKey):null;
+ if(!PHOTO_ID.test(id)||(sourceKey&&!SOURCE_KEY.test(sourceKey)))throw new PhotoRequestError(400,'invalid_video');
+ equipmentId=String(equipmentId);repairId=String(repairId);
+ return withRepairLock(equipmentId,repairId,async()=>{
+  const client=await pool.connect();
+  try{
+   await client.query('BEGIN');
+   const current=await client.query('SELECT data FROM equipment_repairs WHERE equipment_id=$1 AND id=$2 FOR UPDATE',[equipmentId,repairId]);
+   if(!current.rowCount)throw new PhotoRequestError(404,'repair_not_found');
+   const data=current.rows[0].data&&typeof current.rows[0].data==='object'?current.rows[0].data:{};
+   const videos=Array.isArray(data.videos)?data.videos.slice():[],added=[];
+   const fields='id,equipment_id,repair_id,access_token,by_name,content_type,size,created_at';
+   let row=sourceKey?(await client.query(`SELECT ${fields} FROM repair_videos WHERE equipment_id=$1 AND repair_id=$2 AND source_key=$3`,[equipmentId,repairId,sourceKey])).rows[0]:null;
+   row=row||(await client.query(`SELECT ${fields} FROM repair_videos WHERE id=$1`,[id])).rows[0];
+   if(row&&(row.equipment_id!==equipmentId||row.repair_id!==repairId))throw new PhotoRequestError(409,'video_id_conflict');
+   if(!row){
+    if(videos.length>=REPAIR_VIDEO_LIMIT)throw new PhotoRequestError(409,'repair_video_limit',{limit:REPAIR_VIDEO_LIMIT});
+    row=(await client.query(
+     `INSERT INTO repair_videos(id,equipment_id,repair_id,access_token,source_key,by_name,content_type,size,video)
+      VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING ${fields}`,
+     [id,equipmentId,repairId,randomBytes(32).toString('hex'),sourceKey,cleanBy(by),type,file.buffer.length,file.buffer]
+    )).rows[0];
+    added.push(videoView(row));
+   }
+   const view=videoView(row);
+   if(!videos.some(item=>item&&item.id===view.id))videos.push(view);
+   await client.query('UPDATE equipment_repairs SET data=$3::jsonb WHERE equipment_id=$1 AND id=$2',[equipmentId,repairId,JSON.stringify({...data,videos})]);
+   await client.query('COMMIT');
+   return {ok:true,repairVideoVersion:1,videos,added};
+  }catch(error){
+   await client.query('ROLLBACK').catch(()=>{});
+   if(error instanceof PhotoRequestError)throw error;
+   throw new PhotoRequestError(500,'repair_video_save_failed');
+  }finally{client.release();}
+ });
+}
+
+// One byte range. Returns null for "send everything", false for an unsatisfiable range.
+export function parseByteRange(value,size){
+ const match=/^bytes=(\d*)-(\d*)$/.exec(String(value||'').trim());
+ if(!match||(!match[1]&&!match[2]))return null;
+ let start,end;
+ if(!match[1]){const tail=Number(match[2]);if(!tail)return false;start=Math.max(0,size-tail);end=size-1;}
+ else{start=Number(match[1]);end=match[2]?Math.min(Number(match[2]),size-1):size-1;if(match[2]&&Number(match[2])<start)return null;}
+ return start>=size?false:{start,end};
+}
+
+function watchPage(id,access){
+ return `<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>設備影片</title><style>html,body{margin:0;min-height:100%;background:#071421;color:#e2e8f0;font:16px system-ui,sans-serif}body{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh}video{display:block;width:100%;max-height:86vh;background:#000}p{margin:12px;text-align:center}</style></head><body><video controls playsinline preload="metadata" src="video?access=${access}"></video><p>百麒設備影片</p></body></html>`;
+}
+
+export async function sendRepairVideo(pool,req,res){
+ const {id,variant}=req.params,access=String(req.query.access||'');
+ if(!PHOTO_ID.test(String(id||''))||(variant!=='video'&&variant!=='watch'))return res.status(400).json({error:'invalid_video_request'});
+ const row=(await pool.query('SELECT access_token,content_type,size FROM repair_videos WHERE id=$1',[id])).rows[0];
+ if(!row||!accessMatches(access,row.access_token))return res.status(404).json({error:'video_not_found'});
+ res.setHeader('X-Content-Type-Options','nosniff');
+ if(variant==='watch'){res.setHeader('Cache-Control','no-store');return res.type('html').send(watchPage(id,row.access_token));}
+ const size=Number(row.size),range=parseByteRange(req.headers.range,size);
+ res.setHeader('Accept-Ranges','bytes');res.setHeader('Cache-Control','private, max-age=86400');
+ if(range===false){res.setHeader('Content-Range','bytes */'+size);return res.status(416).end();}
+ const start=range?range.start:0,end=range?range.end:size-1;
+ res.status(range?206:200);res.setHeader('Content-Type',row.content_type);res.setHeader('Content-Length',String(end-start+1));
+ if(range)res.setHeader('Content-Range',`bytes ${start}-${end}/${size}`);
+ // Read 1 MiB at a time so one viewer never holds a whole video in memory.
+ for(let at=start;at<=end&&!res.destroyed;at+=VIDEO_CHUNK){
+  const length=Math.min(VIDEO_CHUNK,end-at+1);
+  const part=(await pool.query('SELECT substring(video FROM $2::int FOR $3::int) AS bytes FROM repair_videos WHERE id=$1',[id,at+1,length])).rows[0];
+  if(!part||part.bytes.length!==length)return res.destroy();
+  if(!res.write(part.bytes))await new Promise(resolve=>{
+   const done=()=>{res.off('drain',done);res.off('close',done);resolve();};
+   res.on('drain',done);res.on('close',done);
+  });
+ }
+ if(!res.destroyed)res.end();
 }
