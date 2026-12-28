@@ -41,7 +41,7 @@ async function setup(manager=false,override=null){
 test('employee interface preserves map, disables equipment edits and submits through scoped route',async()=>{
  const {dom,w,h,calls,remote}=await setup();
  try{
-  assert.equal(w.document.querySelectorAll('.map-hotspot').length,42);
+  assert.equal(w.document.querySelectorAll('.map-hotspot').length,43);
   assert.equal(h.view.scale,Math.min(370/1024,530/1536));
   assert.equal(await h.loadRemoteLayout(),true);assert.equal(h.groups.get('VERT-01').userData.name,'NAS 洗衣機');
   h.openPanel(h.groups.get('VERT-01'));assert.equal(w.document.getElementById('eqName').disabled,true);assert.equal(w.document.getElementById('saveEqBtn').disabled,true);assert.equal(w.document.getElementById('addRepairBtn').disabled,true);assert.equal(w.document.getElementById('addFaultBtn').disabled,true);assert.equal(w.document.getElementById('addFaultGlobal').disabled,true);
@@ -148,7 +148,7 @@ test('3D is the default view and falls back to the flat map without three.js',as
   assert.match(html,/vendor\/three-0\.128\.0\.min\.js/);
   assert.match(html,/vendor\/OrbitControls-0\.128\.0\.js/);
   assert.doesNotMatch(html,/cdn\.tailwindcss\.com/);
-  assert.equal(w.document.querySelectorAll('.map-hotspot').length,42);
+  assert.equal(w.document.querySelectorAll('.map-hotspot').length,43);
   assert.ok(w.document.getElementById('factory3d'));
   assert.ok(w.document.getElementById('view3dBtn'));
   assert.ok(w.document.getElementById('viewTopBtn'));

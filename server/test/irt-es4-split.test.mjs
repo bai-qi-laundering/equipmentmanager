@@ -20,8 +20,8 @@ test('map splits only the rear third of IRT, away from N5', () => {
   const regions = arrayOf('regions');
   const byId = new Map(instances.map(row => [row[7], row]));
   const region = new Map(regions.map(row => [row[0], row.slice(1)]));
-  assert.equal(instances.length, 42);
-  assert.equal(regions.length, 42);
+  assert.equal(instances.length, 43);
+  assert.equal(regions.length, 43);
   const irt = byId.get('IRT-01');
   const es4 = byId.get('ES4-01');
   const n5 = byId.get('N5-01');
@@ -55,7 +55,7 @@ test('map splits only the rear third of IRT, away from N5', () => {
   assert.equal(irtBox[1], 387);
   assert.equal(es4Box[1] + es4Box[3], 678);
   const others = [...region.keys()].filter(id => id !== 'IRT-01' && id !== 'ES4-01');
-  assert.equal(others.length, 40);
+  assert.equal(others.length, 41);
   for (const id of others) {
     const [x, y, w, h] = region.get(id);
     const overlaps = x < es4Box[0] + es4Box[2] && x + w > es4Box[0] && y < es4Box[1] + es4Box[3] && y + h > es4Box[1];
