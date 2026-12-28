@@ -82,6 +82,8 @@ test('a QR editor uses scoped write routes and role refresh can remove edit acce
   const photoId='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
   await h.apiFetch('https://fileserver.tailbb066f.ts.net:8443/api/repairs/VERT-01/'+photoId+'/photos',{method:'POST',body:'photo'});
   assert.equal(calls.at(-1).path,'/api/editor-repairs/VERT-01/'+photoId+'/photos');
+  await h.apiFetch('https://fileserver.tailbb066f.ts.net:8443/api/repairs/VERT-01/'+photoId+'/videos',{method:'POST',body:'video'}).catch(()=>{});
+  assert.equal(calls.at(-1).path,'/api/editor-repairs/VERT-01/'+photoId+'/videos');
   await h.apiFetch('https://fileserver.tailbb066f.ts.net:8443/api/repair-photos/'+photoId+'/thumbnail');
   assert.equal(calls.at(-1).path,'/api/device-repair-photos/'+photoId+'/thumbnail');
   const normalFetch=w.fetch;w.fetch=async(url,opts)=>{const r=await normalFetch(url,opts);const j=await r.json();return Response.json({...j,canEdit:false});};
@@ -139,6 +141,21 @@ test('fault and repair rows both have edit and delete controls',async()=>{
   assert.equal(await h.prepareRepairPhoto(small),small);
   const huge=new w.File([new Uint8Array(25*1024*1024+1)],'big.jpg',{type:'image/jpeg'});
   await assert.rejects(()=>h.prepareRepairPhoto(huge),/25MB/);
+  const clip=new w.File([new Uint8Array(80)],'a.mov',{type:'video/quicktime'});
+  assert.equal(await h.prepareRepairPhoto(clip),clip);
+  Object.defineProperty(clip,'size',{value:50*1024*1024+1});
+  await assert.rejects(()=>h.prepareRepairPhoto(clip),/50MB/);
+  w.HTMLMediaElement.prototype.pause=()=>{};w.HTMLMediaElement.prototype.load=()=>{};
+  const media='https://fileserver.tailbb066f.ts.net:8443/api/repair-videos/cccccccc-cccc-4ccc-8ccc-cccccccccccc/';
+  for(const [at,list] of [[0,'#faultList'],[2,'#repairList']]){
+   root.userData.serverRepairs[at].videos=[{id:'cccccccc-cccc-4ccc-8ccc-cccccccccccc',url:media+'video?access='+access,watchUrl:media+'watch?access='+access}];
+   h.openPanel(root);
+   const open=w.document.querySelectorAll(list+' .repair-video-open');assert.equal(open.length,1);
+   open[0].click();assert.equal(w.document.getElementById('videoViewer').open,true);
+   assert.equal(w.document.getElementById('videoViewerPlayer').getAttribute('src'),media+'video?access='+access);
+   w.document.getElementById('videoViewerClose').click();
+   assert.equal(w.document.getElementById('videoViewerPlayer').hasAttribute('src'),false);
+  }
  }finally{dom.window.close();}
 });
 
