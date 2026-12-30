@@ -10,6 +10,7 @@ function machineCategory(m){const n=m.name.replace(/\s/g,'').toUpperCase(),id=m.
  if(/^60K(?:-|$)/.test(id)||n==='60K'||n==='TB-60K')return 'TB-60K';if(/^80K(?:-|$)/.test(id)||n==='80K'||n==='TB-80K')return 'TB-80K';if(/^30K(?:-|$)/.test(id)||n==='30K')return '';
  if(/^W(?:35|50)-|^VERT-/.test(id)||/洗衣/.test(m.name))return '洗衣機';if(/^DRY-/.test(id)||/烘乾/.test(m.name))return '烘乾機';if(/^CRANE-/.test(id)||/天車/.test(m.name))return '天車';
  if(k==='longPress'||/壓板機|平燙機/.test(m.name))return '壓板機';if(id==='MANG-01'||/錳砂|猛沙/.test(m.name))return '錳砂';
+ if(/^BOILER-/.test(id)||/^鍋爐/.test(m.name||''))return '鍋爐';
  const stable={'N5-01':'N5','IRT-01':'IRT','SHIRT-01':'襯衫機','FINISH-01':'整燙區','ICC-01':'ICC','SMF-01':'SMF','COMP-01':'空壓機','BOILER-01':'鍋爐','WATER-01':'水設備','TANK-01':'水塔','DRYCLEAN-01':'乾洗機'};
  if(stable[id])return stable[id];return ['N5','IRT','襯衫機','整燙區','ICC','SMF','空壓機','鍋爐','水設備','水塔','乾洗機','軟水','發電機','移載車'].find(v=>n===v)||'';
 }

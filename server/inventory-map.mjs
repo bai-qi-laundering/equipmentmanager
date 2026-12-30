@@ -17,8 +17,8 @@ export const INVENTORY_MACHINE_MAP={
  '襯衫機LP-550':['SHIRT-01'],
  '壓板機PP-130RJ-V3':['EQ-1'],
  '乾洗機':['DRYCLEAN-01'],
- '鍋爐':['BOILER-01'],
- '蒸氣類':['BOILER-01'],
+ '鍋爐':['BOILER-01','BOILER-02'],
+ '蒸氣類':['BOILER-01','BOILER-02'],
  '水設備':['WATER-01']
 };
 const machineKey=v=>String(v||'').replace(/\s+/g,'').toLowerCase();
