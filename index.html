@@ -764,6 +764,53 @@ function persistPendingPoses(){try{if(Object.keys(pendingPoses).length)localStor
 function syncFieldsFor(id){return pendingPoses[String(id)]?layoutFields.concat(poseFields):layoutFields;}
 function withPendingPose(row){const p=pendingPoses[String(row.id)];return p?{...row,x:p.x,z:p.z,rotationY:p.rotationY}:row;}
 let layoutBaseline=null,hasUnsyncedLayoutChanges=false,savePromise=null,syncRequested=false;
+// 待傳設備「開始修改前」看到的內容。補傳時用它分辨哪些欄位是這台改的、哪些是別台在這段時間改的。
+const BASE_KEY='factoryFixedPendingBase';
+let pendingBase=(()=>{try{const v=JSON.parse(localStorage.getItem(BASE_KEY)||'{}');return v&&typeof v==='object'&&!Array.isArray(v)?v:{};}catch{return {};}})();
+let knownRows=new Map(),syncInteractive=false,layoutBlocked=new Map();
+const baseFields=layoutFields.concat(poseFields);
+function persistDirty(){try{
+ if(dirtyMetadataIds.size)localStorage.setItem('factoryFixedPendingIds',JSON.stringify([...dirtyMetadataIds]));else localStorage.removeItem('factoryFixedPendingIds');
+ if(Object.keys(pendingBase).length)localStorage.setItem(BASE_KEY,JSON.stringify(pendingBase));else localStorage.removeItem(BASE_KEY);
+}catch{}}
+function baseOf(row){return Object.fromEntries(baseFields.map(k=>[k,row[k]]));}
+function markDirty(id){
+ id=String(id);
+ if(!dirtyMetadataIds.has(id)){const row=layoutBaseline?.get(id)||knownRows.get(id);if(row)pendingBase[id]=baseOf(row);}
+ dirtyMetadataIds.add(id);
+}
+function clearDirty(id){dirtyMetadataIds.delete(id);delete pendingBase[id];delete pendingPoses[id];layoutBlocked.delete(id);}
+function sameField(k,a,b){
+ if(a===b)return true;if(k!=='notes')return false;
+ const read=v=>{const u={userData:{}};decodeEquipmentMetadata(u,v||'');return JSON.stringify([u.userData.notes||'',u.userData.vendor||'']);};
+ return read(a)===read(b);
+}
+const layoutFieldNames={name:'名稱',status:'狀態',cleaningLastDate:'清潔日期',cleaningCycleDays:'清潔週期',maintenanceLastDate:'保養日期',maintenanceCycleDays:'保養週期',commissionedDate:'啟用日期',notes:'備註／廠商',x:'位置',z:'位置',rotationY:'位置'};
+function adoptField(root,k,row){
+ if(poseFields.includes(k)){delete pendingPoses[root.userData.id];rememberScenePose(root,row);}
+ else if(k==='name')applyEquipmentName(root,row.name);
+ else if(k==='notes')decodeEquipmentMetadata(root,row.notes);
+ else root.userData[k]=row[k];
+}
+// 對齊一台待傳設備與 NAS 現況：這台沒改的欄位採用 NAS；兩邊都改的欄位要由人決定，自動補傳不會替人決定。
+function alignDirtyRow(id,remote,interactive){
+ const root=groups.get(id);if(!root)return '';
+ if(!remote)return id==='DRYCLEAN-01'?'':'NAS 上沒有「'+root.userData.name+'」這台設備';
+ const base=pendingBase[id],local=withPendingPose(getPositionData().find(r=>r.id===id)),conflicts=[];
+ for(const k of syncFieldsFor(id)){
+  if(sameField(k,local[k],remote[k]))continue;
+  if(!base)conflicts.push(k);
+  else if(sameField(k,local[k],base[k]))adoptField(root,k,remote);
+  else if(!sameField(k,remote[k],base[k]))conflicts.push(k);
+ }
+ if(conflicts.length){
+  const names=[...new Set(conflicts.map(k=>layoutFieldNames[k]))].join('、');
+  if(!interactive)return '「'+root.userData.name+'」的'+names+'和 NAS 不同，請按「儲存」確認要用哪一份';
+  if(!confirm('「'+root.userData.name+'」的'+names+'，NAS 上的資料和這台裝置不同（可能被其他裝置改過）。\n按「確定」：把這台裝置的資料存到 NAS。\n按「取消」：改用 NAS 上的資料。'))for(const k of conflicts)adoptField(root,k,remote);
+ }
+ pendingBase[id]=baseOf(remote);
+ return '';
+}
 function normalizeNasRow(v){
  const date=k=>v[k]?String(v[k]).slice(0,10):'';
  return {id:String(v.id).trim(),name:v.name||'',type:v.type||'',kind:v.kind||'',x:Number(v.x),z:Number(v.z),rotationY:Number(v.rotation_y??v.rotationY??0),status:v.status||'正常',
@@ -843,7 +890,7 @@ async function loadRemoteLayoutCore(){
  groups.forEach(r=>{const v=byId.get(r.userData.id);if(v&&(qrReadOnly||!dirtyMetadataIds.has(r.userData.id)))applyMetadata(r,v);if(v&&(qrReadOnly||!pendingPoses[r.userData.id]))rememberScenePose(r,v);});
  // QR-enrolled read-only devices must not keep obsolete pending-edit markers
  // that suppress future NAS refreshes. Preserve local data in storage for recovery.
- if(qrReadOnly&&dirtyMetadataIds.size){dirtyMetadataIds.clear();localStorage.removeItem('factoryFixedPendingIds');hasUnsyncedLayoutChanges=false;}
+ if(qrReadOnly&&dirtyMetadataIds.size){dirtyMetadataIds.clear();pendingBase={};layoutBlocked.clear();persistDirty();hasUnsyncedLayoutChanges=false;}
  if(qrReadOnly){pendingPoses={};persistPendingPoses();}
  const baseline=new Map(getPositionData().map(v=>[String(v.id),{...v}]));
  // Baseline keeps raw NAS metadata, so intentional numbering migrations are visible on save.
@@ -853,46 +900,81 @@ async function loadRemoteLayoutCore(){
  nasReadState.status='已讀取 NAS，共 '+positions.length+' 筆設備資料';setSyncBadge(nasReadState.status,true);renderNasReadDetails();renderCategoryList();requestSceneRender();renderMapStatus();if(selected)renderRepairHistory(selected);else renderOpenFaultBadge();refreshEquipDash();return true;
  }catch(err){apiAvailable=false;nasReadState.status=err.name==='AbortError'?'NAS 讀取逾時；地圖仍可操作':'NAS 讀取失敗：'+err.message;setSyncBadge(nasReadState.status);renderNasReadDetails();return false;}finally{layoutReading=false;}
 }
-function saveRemoteLayout(){
- if(savePromise){syncRequested=true;return savePromise;}
+function layoutFailText(err){return err.name==='AbortError'?'NAS 連線逾時':err.name==='TypeError'?'連不上 NAS，請檢查網路':err.message;}
+// 每台設備各自處理：一台存不進去，不會擋住其他設備。回傳 true＝全部存好。
+function saveRemoteLayout(auto=false){
+ if(!auto)syncInteractive=true;
+ if(savePromise){if(!auto)syncRequested=true;return savePromise;}
  savePromise=Promise.resolve().then(async()=>{
   syncing=true;let success=false;
   try{
-   if(!layoutBaseline)throw new Error('尚未取得 NAS 基準資料；請先讀取 NAS 再編輯');
    do{
     syncRequested=false;
-    const snapshot=getPositionData().filter(r=>dirtyMetadataIds.has(r.id)).map(withPendingPose);
     const payload=await fetchNasLayout();
     if(payload.syncVersion!==2)throw new Error('NAS 服務需更新到同步 R3；尚未送出資料');
-    const {writes,expectedVersions,merged}=mergeLayoutChanges(snapshot,layoutBaseline,payload.positions.map(normalizeNasRow));
+    const remote=payload.positions.filter(v=>v&&v.id!=null).map(normalizeNasRow),remoteById=new Map(remote.map(v=>[v.id,v]));
+    layoutBlocked=new Map();
+    for(const id of [...dirtyMetadataIds]){const reason=alignDirtyRow(id,remoteById.get(id),syncInteractive);if(reason)layoutBlocked.set(id,reason);}
+    const snapshot=getPositionData().filter(r=>dirtyMetadataIds.has(r.id)&&!layoutBlocked.has(r.id)).map(withPendingPose);
+    // 上面已對齊 NAS，這裡只送出仍然不同的欄位；送出瞬間若又有人改，由 NAS 的版本檢查擋下。
+    const {writes,expectedVersions,merged}=mergeLayoutChanges(snapshot,remoteById,remote);
     if(writes.length){
      const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
      let result;
      try{
       const res=await apiFetch(API_BASE+'/api/layout',{method:'PUT',headers:{'Content-Type':'application/json'},signal:controller.signal,body:JSON.stringify({syncVersion:2,positions:writes,expectedVersions})});
-      if(res.status===409)throw new Error('另一台裝置剛更新資料；尚未覆蓋 NAS，請確認後再儲存');
+      if(res.status===409)throw new Error('另一台裝置剛好也在存檔');
       if(res.status===428)throw new Error('NAS 要求新版同步程式，請重新開啟網頁');
-      if(!res.ok)throw new Error('儲存失敗 HTTP '+res.status);
+      if(!res.ok)throw new Error('NAS 儲存失敗 HTTP '+res.status);
       result=await res.json();
      }finally{clearTimeout(timer);}
      for(const row of writes)merged.get(String(row.id)).version=result.versions?.[String(row.id)];
     }
     reconcileNasRows(merged,snapshot);
-    layoutBaseline=new Map([...merged].map(([id,row])=>[id,{...row}]));
+    // 別台新改、但這台還沒套用的設備，基準維持這台目前看到的內容，之後才分得出是誰改的。
+    const sent=new Set(snapshot.map(r=>r.id)),next=new Map(layoutBaseline||knownRows);
+    for(const id of sent)next.set(id,{...merged.get(id)});
+    layoutBaseline=next;
     nasReadState.positions=[...merged.values()];nasReadState.ok=true;
     nasReadState.at=new Date().toLocaleTimeString('zh-TW',{timeZone:'Asia/Taipei'});
-    // Diagnostics accept normalized rows, which retain the stable equipment ID/name.
-    hasUnsyncedLayoutChanges=getPositionData().filter(row=>dirtyMetadataIds.has(row.id)).map(withPendingPose).some(row=>syncFieldsFor(row.id).some(k=>row[k]!==layoutBaseline.get(String(row.id))?.[k]));
+    // 儲存途中又被修改的設備留在待傳；其他已存好的就清掉。
+    const live=new Map(getPositionData().map(row=>[row.id,withPendingPose(row)]));
+    for(const id of sent){
+     const saved=layoutBaseline.get(id);
+     if(syncFieldsFor(id).every(k=>live.get(id)[k]===saved[k]))clearDirty(id);else pendingBase[id]=baseOf(saved);
+    }
+    persistDirty();persistPendingPoses();hasUnsyncedLayoutChanges=dirtyMetadataIds.size>0;
     try{localStorage.setItem(SYNC_KEY,JSON.stringify(getPositionData()));}catch(err){}
-    apiAvailable=true;nasReadState.status='NAS 已同步';setSyncBadge(nasReadState.status,true);renderNasReadDetails();requestSceneRender();
+    apiAvailable=true;
+    nasReadState.status=layoutBlocked.size?[...layoutBlocked.values()].join('；'):'NAS 已同步';
+    setSyncBadge(nasReadState.status,!layoutBlocked.size);renderNasReadDetails();requestSceneRender();
    }while(syncRequested);
-   if(!hasUnsyncedLayoutChanges){dirtyMetadataIds.clear();localStorage.removeItem('factoryFixedPendingIds');pendingPoses={};persistPendingPoses();}success=true;return true;
+   success=!layoutBlocked.size;return success;
   }catch(err){
-   hasUnsyncedLayoutChanges=true;nasReadState.status=err.name==='AbortError'?'NAS 同步逾時，請確認後再儲存':err.message;
+   persistDirty();persistPendingPoses();hasUnsyncedLayoutChanges=dirtyMetadataIds.size>0;layoutBlocked=new Map();nasReadState.status=layoutFailText(err);
    setSyncBadge(nasReadState.status);renderNasReadDetails();return false;
-  }finally{syncing=false;savePromise=null;if(!success)syncRequested=false;}
+  }finally{syncing=false;savePromise=null;syncInteractive=false;if(!success)syncRequested=false;}
  });
  return savePromise;
+}
+// 之前沒存成功的設備資料：開啟網頁、網路恢復、回到這個分頁，以及每 30 秒自動補傳。
+let layoutRetryNotice='';
+async function retryPendingLayout(){
+ if(!dirtyMetadataIds.size||!canManage()||syncing||savePromise||layoutReading||document.visibilityState!=='visible')return;
+ if([...dirtyMetadataIds].every(id=>layoutBlocked.has(id)))return;
+ const before=dirtyMetadataIds.size;await saveRemoteLayout(true);
+ if(dirtyMetadataIds.size<before){renderCategoryList();toast('先前保留的設備資料已補傳到 NAS'+(dirtyMetadataIds.size?'，還有 '+dirtyMetadataIds.size+' 台未完成':''));}
+ const notice=[...layoutBlocked.values()].join('；');
+ if(notice&&notice!==layoutRetryNotice&&dirtyMetadataIds.size===before)toast('有設備資料還沒存到 NAS：'+notice);
+ layoutRetryNotice=notice;
+}
+window.addEventListener('online',()=>void retryPendingLayout());
+document.addEventListener('visibilitychange',()=>void retryPendingLayout());
+setInterval(()=>void retryPendingLayout(),30000);
+setTimeout(()=>void retryPendingLayout(),4000);
+function layoutPendingText(id){
+ const blocked=layoutBlocked.get(id);
+ return '還沒存到 NAS，資料先留在這台裝置。原因：'+(blocked||nasReadState.status)+(blocked?'':'。網頁開著會自動補傳');
 }
 function setPanelEditable(){['eqName','eqVendor','eqCommissionedDate','eqStatus','eqCleaningDate','eqCleaningCycle','eqMaintenanceDate','eqMaintenanceCycle','eqNotes','saveEqBtn'].forEach(id=>document.getElementById(id).disabled=!canManage());for(const id of ['addRepairBtn','addFaultBtn','addFaultGlobal']){const el=document.getElementById(id);if(el)el.disabled=!canManage();}const state=document.getElementById('equipmentAccessState');if(state)state.textContent=canManage()?'目前為管理端，可編輯設備、維修與故障紀錄。':'目前為員工端，可提交查檢與照片；編輯設備、維修與故障請重新掃碼，並輸入管理密碼。';if(selected)renderRepairHistory(selected);}
 setPanelEditable();
@@ -915,7 +997,7 @@ function savePositions(){
  if(!canManage())return Promise.resolve(false);
  const data=JSON.stringify(getPositionData());
  hasUnsyncedLayoutChanges=true;
- try{localStorage.setItem('factoryFixedPendingIds',JSON.stringify([...dirtyMetadataIds]));localStorage.setItem(SYNC_KEY,data);}catch(err){}
+ persistDirty();try{localStorage.setItem(SYNC_KEY,data);}catch(err){}
  try{
   const req=indexedDB.open('factory3d-db',1);
   req.onupgradeneeded=()=>req.result.createObjectStore('layout');
@@ -954,8 +1036,8 @@ document.getElementById('saveEqBtn').onclick=async()=>{if(!canManage())return to
  if(commissioned&&(!validDay(commissioned)||commissioned>taipeiToday()))return toast('啟用日期不能晚於今天');
  const d=root.userData;d.commissionedDate=commissioned;d.name=document.getElementById('eqName').value.trim()||d.name;d.vendor=document.getElementById('eqVendor').value.trim();
  d.status=document.getElementById('eqStatus').value;d.cleaningLastDate=document.getElementById('eqCleaningDate').value;d.cleaningCycleDays=Math.max(0,Number(document.getElementById('eqCleaningCycle').value||0));d.maintenanceLastDate=document.getElementById('eqMaintenanceDate').value;d.maintenanceCycleDays=Math.max(0,Number(document.getElementById('eqMaintenanceCycle').value||0));d.notes=document.getElementById('eqNotes').value;
- requestSceneRender();if(selected===root){document.getElementById('pn').textContent=d.name;document.getElementById('equipmentVendor').textContent='廠商：'+(d.vendor||'未填寫');}dirtyMetadataIds.add(d.id);button.disabled=true;
- try{const saved=await savePositions();renderCategoryList();if(selected===root){refreshEquipmentDates();renderInspectionMini(root);}toast(saved?'設備資料已同步至 NAS':'已保留在此裝置，尚未同步 NAS');}finally{button.disabled=false;}
+ requestSceneRender();if(selected===root){document.getElementById('pn').textContent=d.name;document.getElementById('equipmentVendor').textContent='廠商：'+(d.vendor||'未填寫');}markDirty(d.id);button.disabled=true;
+ try{await savePositions();const saved=!dirtyMetadataIds.has(d.id);renderCategoryList();if(selected===root){refreshEquipmentDates();renderInspectionMini(root);}toast(saved?'設備資料已同步至 NAS':layoutPendingText(d.id));}finally{button.disabled=false;}
 };
 
 const pointers=new Map();let previous=null,tap=null,multitouch=false;
@@ -966,7 +1048,7 @@ function endPointer(e,cancel=false){if(!pointers.has(e.pointerId))return;e.preve
 viewport.addEventListener('pointerup',e=>endPointer(e));viewport.addEventListener('pointercancel',e=>endPointer(e,true));viewport.addEventListener('wheel',e=>{e.preventDefault();zoomMap(Math.exp(-e.deltaY*.0015),e);},{passive:false});viewport.addEventListener('contextmenu',e=>e.preventDefault());addEventListener('blur',()=>{pointers.clear();previous=null;tap=null;viewport.classList.remove('dragging');});
 document.getElementById('mapZoomIn').onclick=()=>zoomMap(1.3);document.getElementById('mapZoomOut').onclick=()=>zoomMap(1/1.3);document.getElementById('mapHome').onclick=frameFactory;document.getElementById('resetBtn').onclick=()=>{frameFactory();if(factory3d.ready&&document.body.classList.contains('view-3d'))setFactoryCamera(factory3d.mode==='top'?'top':'overview');};document.getElementById('view3dBtn').onclick=()=>setViewMode('3d');document.getElementById('viewTopBtn').onclick=()=>setViewMode('top');document.getElementById('viewFlatBtn').onclick=()=>setViewMode('flat');document.getElementById('orbitPanBtn').onclick=toggleFactoryPan;document.getElementById('close').onclick=closePanel;document.getElementById('search').oninput=requestSceneRender;document.getElementById('filter').onchange=requestSceneRender;addEventListener('resize',()=>{syncPhoneChrome();frameFactory();onFactoryResize();});
 const factory3d={edit:false,editRoot:null,undo:[],drag:null,pushTimer:0,ready:false,failed:false,mode:'3d',pan:false,mobile:false,pickables:[],loop:0,paused:false,center:{x:0,z:0},span:40};
-restoreSavedPositions();requestSceneRender();syncPhoneChrome();frameFactory();requestAnimationFrame(syncPhoneChrome);document.getElementById('flatImage').addEventListener('load',frameFactory);setTimeout(loadRemoteLayout,0);setInterval(()=>refreshEquipmentFromNas(),15000);
+restoreSavedPositions();knownRows=new Map(getPositionData().map(v=>[String(v.id),v]));requestSceneRender();syncPhoneChrome();frameFactory();requestAnimationFrame(syncPhoneChrome);document.getElementById('flatImage').addEventListener('load',frameFactory);setTimeout(loadRemoteLayout,0);setInterval(()=>refreshEquipmentFromNas(),15000);
 // 查檢資料使用獨立儲存空間；不改動 NAS 版位 API。
 const INSPECTION_KEY='factory-inspection-v1';
 const PERIODS={weekly:'每週',monthly:'每月',quarterly:'每季',halfyear:'每半年',yearly:'每年'};
@@ -1344,7 +1426,7 @@ function submitInspection(){if(!canManage()&&!deviceMember()?.deviceToken)return
  const next=JSON.parse(JSON.stringify(inspectionState));next.profile=record.operator;next.records.push(record);for(const t of active)delete next.drafts[m.id].answers[t.id];if(!Object.keys(next.drafts[m.id].answers).length)delete next.drafts[m.id];if(!persistInspection(next))return;
  // 僅沿用既有日期欄位；詳細查檢紀錄不送往未確認支援的 NAS API。
  const completedCleaning=active.filter(t=>t.cleaning&&d.answers[t.id].result==='normal');
- if(completedCleaning.length&&canManage()){const root=groups.get(m.id);if(root&&(!root.userData.cleaningLastDate||root.userData.cleaningLastDate<=record.date)){root.userData.cleaningLastDate=record.date;const days=completedCleaning.map(t=>t.period==='custom'?t.days:({weekly:7,monthly:30,quarterly:90,halfyear:180,yearly:365}[t.period])).filter(n=>n>0);if(days.length)root.userData.cleaningCycleDays=Math.min(...days);try{dirtyMetadataIds.add(root.userData.id);savePositions();if(selected===root){document.getElementById('eqCleaningDate').value=root.userData.cleaningLastDate;document.getElementById('eqCleaningCycle').value=root.userData.cleaningCycleDays;refreshEquipmentDates();}}catch(e){toast('查檢已存於本機；地圖日期同步失敗');}}}
+ if(completedCleaning.length&&canManage()){const root=groups.get(m.id);if(root&&(!root.userData.cleaningLastDate||root.userData.cleaningLastDate<=record.date)){root.userData.cleaningLastDate=record.date;const days=completedCleaning.map(t=>t.period==='custom'?t.days:({weekly:7,monthly:30,quarterly:90,halfyear:180,yearly:365}[t.period])).filter(n=>n>0);if(days.length)root.userData.cleaningCycleDays=Math.min(...days);try{markDirty(root.userData.id);savePositions();if(selected===root){document.getElementById('eqCleaningDate').value=root.userData.cleaningLastDate;document.getElementById('eqCleaningCycle').value=root.userData.cleaningCycleDays;refreshEquipmentDates();}}catch(e){toast('查檢已存於本機；地圖日期同步失敗');}}}
  toast('查檢已保存，正在同步 NAS');inspectionPeriod='history';renderInspection();
 }
 function renderInspectionSettings(){inspectContent.innerHTML=`<form id="inspectionSettings" class="ins-card"><h3>現場人員與提醒偏好</h3><label>查檢人員姓名<input name="operator" autocomplete="name" value="${I(inspectionState.profile)}"></label><label>提醒時間（台灣時間）<input name="time" type="time" required value="${I(inspectionState.reminder.time)}"></label><label>提前提醒<select name="lead">${[[0,'到期當天'],[1,'提前 1 天'],[3,'提前 3 天']].map(([v,l])=>`<option value="${v}" ${Number(inspectionState.reminder.lead)===v?'selected':''}>${l}</option>`).join('')}</select></label><button class="ins-primary" type="submit">儲存偏好</button><p class="ins-muted">手機自動提醒需由 NAS 啟用，並讓設備組組長完成通知註冊。啟用後依台灣時間及提前天數每日提醒，每台裝置一天一則彙總。也可匯出未來 90 天行事曆；排程修改後需重新匯出。查檢紀錄與排程透過 NAS 共用；草稿及查檢人員姓名保留在各自裝置。LINE 提醒對象：設備組組長「簡通延」，自動發訊尚未啟用。</p></form><div class="ins-card"><h3>備份與行事曆</h3><div class="ins-actions">${inspectButton('匯出查檢備份','export')}${inspectButton('匯出提醒行事曆','calendar')}</div><label class="ins-file">合併匯入查檢備份<input id="inspectionImport" type="file" accept="application/json,.json"></label><p class="ins-muted">紀錄依 ID 合併；本機同 ID 紀錄優先保留。備份含文字紀錄及照片索引，不含照片檔案；照片保留於此裝置或已上傳的 NAS。排程及提醒偏好同步 NAS，姓名及草稿以本機為準。提醒行事曆是一次性檔案，不會自動更新。</p></div><div class="ins-card"><h3>排程依據</h3><p class="ins-muted">依原檢查表整理 73 個不重複項目。週三／四／五依「每周」表；月排程依「每月」表第一個週二。季、半年、年度及未指定星期的項目，請在各機台設定首次到期日。30K 原表無項目；移載車、軟水、發電機保留為清單設備。初次建立日期：${I(inspectionState.baseline)}。</p></div>`;
@@ -1432,7 +1514,7 @@ if(new URLSearchParams(location.search).has('inspection'))queueMicrotask(()=>ope
 
 // Refresh server metadata after a successful initial load too. Never interrupt an open editor.
 async function refreshEquipmentFromNas(){
- if(document.visibilityState!=='visible'||syncing||layoutReading||hasUnsyncedLayoutChanges||dirtyMetadataIds.size||document.getElementById('panel').classList.contains('open')||document.getElementById('inspectionForm'))return false;
+ if(document.visibilityState!=='visible'||syncing||layoutReading||[...dirtyMetadataIds].some(id=>!layoutBlocked.has(id))||document.getElementById('panel').classList.contains('open')||document.getElementById('inspectionForm'))return false;
  return loadRemoteLayout();
 }
 window.addEventListener('online',refreshEquipmentFromNas);
@@ -1443,7 +1525,7 @@ document.getElementById('refreshAllBtn').onclick=async()=>{
  try{
   if(document.getElementById('panel').classList.contains('open'))return toast('請先儲存設備編輯或關閉資料卡，再同步');
   if(!saveInspectionDraft())return;
-  if(hasUnsyncedLayoutChanges||dirtyMetadataIds.size){if(!await saveRemoteLayout())return toast(nasReadState.status);}
+  if(hasUnsyncedLayoutChanges||dirtyMetadataIds.size){if(!await saveRemoteLayout()){toast(nasReadState.status);if(!layoutBlocked.size)return;}}
   const ok=await loadRemoteLayout();await syncInspectionNas();
   toast(ok?'設備資料已更新；查檢同步狀態請查看查檢清單':nasReadState.status);
  }finally{b.disabled=false;}
@@ -2334,7 +2416,7 @@ function commitPose(root,prev){
  if(prev){factory3d.undo.push({root,pose:prev});if(factory3d.undo.length>50)factory3d.undo.shift();}
  document.getElementById('layoutUndo')?.toggleAttribute('disabled',!factory3d.undo.length);
  pendingPoses[String(root.userData.id)]=next;persistPendingPoses();
- dirtyMetadataIds.add(root.userData.id);
+ markDirty(root.userData.id);
  scheduleLayoutPush();
 }
 function scheduleLayoutPush(delay=900){
@@ -2348,7 +2430,7 @@ async function pushLayoutNow(){
  setLayoutStatus('儲存到 NAS…','pending');
  const ok=await savePositions();
  if(ok)setLayoutStatus('已存到 NAS ✓','ok');
- else setLayoutStatus('已暫存在此裝置；NAS 恢復後按「同步資料」','error');
+ else setLayoutStatus('已暫存在此裝置，會自動補傳：'+nasReadState.status,'error');
  return ok;
 }
 function toggleLayoutEdit(force){
@@ -2367,7 +2449,7 @@ function toggleLayoutEdit(force){
   setLayoutStatus(Object.keys(pendingPoses).length?'有位置尚未存到 NAS':'',Object.keys(pendingPoses).length?'error':'');
   toast('擺放模式：拖曳設備移動，點選後可旋轉');
  }else{
-  if(factory3d.pushTimer||Object.keys(pendingPoses).length)pushLayoutNow().then(ok=>toast(ok?'位置已存到 NAS':'位置已暫存在此裝置，尚未同步 NAS'));
+  if(factory3d.pushTimer||Object.keys(pendingPoses).length)pushLayoutNow().then(ok=>toast(ok?'位置已存到 NAS':'位置還沒存到 NAS，先留在這台裝置。原因：'+nasReadState.status));
   setEditRoot(null);
   if(factory3d.renderer)factory3d.renderer.domElement.style.cursor='';
  }
@@ -2437,7 +2519,7 @@ function undoPlacement(){
  if(!last)return;
  applyPose(last.root,last.pose);
  pendingPoses[String(last.root.userData.id)]={...last.pose};persistPendingPoses();
- dirtyMetadataIds.add(last.root.userData.id);
+ markDirty(last.root.userData.id);
  setEditRoot(last.root);
  scheduleLayoutPush();
 }
