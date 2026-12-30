@@ -11,6 +11,10 @@ set -eu
 script_dir=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
 cd /volume1/docker/equipment-manager
 umask 077
+if ! docker ps >/dev/null 2>&1; then
+  echo "沒有權限使用 docker。請在指令前面加上 sudo 再執行一次。" >&2
+  exit 1
+fi
 if ! docker inspect equipment-db >/dev/null 2>&1; then
   echo "找不到 equipment-db 容器。請在 NAS 的 /volume1/docker/equipment-manager 執行。" >&2
   exit 1
