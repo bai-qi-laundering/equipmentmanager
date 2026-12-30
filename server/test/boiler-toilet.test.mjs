@@ -72,3 +72,11 @@ test('NAS script keeps a renamed boiler name and follows its rotation', async ()
   assert.ok(Math.abs(rows[1].z + 13.5) < 1e-9);
   assert.deepEqual([rows[2].id, rows[2].x, rows[2].z], ['WC-03', -25, 195], 'no DRY-05: default spot');
 });
+
+test('each boiler dashboard shows its own photo', async () => {
+  for (const [id, file] of [['BOILER-01', 'boiler-1.jpg'], ['BOILER-02', 'boiler-2.jpg']]) {
+    assert.ok(html.includes(`'${id}':{src:'assets/${file}'}`), `${id} uses ${file}`);
+    const bytes = await readFile(new URL(`../../assets/${file}`, import.meta.url));
+    assert.ok(bytes.length > 10000 && bytes[0] === 0xff && bytes[1] === 0xd8, `${file} is a JPEG`);
+  }
+});
