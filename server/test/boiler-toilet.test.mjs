@@ -73,11 +73,11 @@ test('NAS script keeps a renamed boiler name and follows its rotation', async ()
   assert.deepEqual([rows[2].id, rows[2].x, rows[2].z], ['WC-03', -25, 195], 'no DRY-05: default spot');
 });
 
-test('each boiler dashboard shows its own drawing', async () => {
-  for (const [id, file] of [['BOILER-01', 'boiler-1.svg'], ['BOILER-02', 'boiler-2.svg']]) {
+test('each boiler dashboard shows its own cut-out picture', async () => {
+  for (const [id, file] of [['BOILER-01', 'boiler-1.png'], ['BOILER-02', 'boiler-2.png']]) {
     assert.ok(html.includes(`'${id}':{src:'assets/${file}'}`), `${id} uses ${file}`);
-    const svg = await readFile(new URL(`../../assets/${file}`, import.meta.url), 'utf8');
-    assert.match(svg, /^<svg xmlns="http:\/\/www.w3.org\/2000\/svg" viewBox=/);
-    assert.match(svg, /<\/svg>\s*$/);
+    const png = await readFile(new URL(`../../assets/${file}`, import.meta.url));
+    assert.equal(png.subarray(1, 4).toString(), 'PNG');
+    assert.equal(png[25], 6, `${file} has a transparent background (RGBA)`);
   }
 });
