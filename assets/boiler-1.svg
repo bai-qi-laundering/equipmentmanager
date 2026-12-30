@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 250" width="220" height="250" role="img" aria-label="鍋爐 1">
+<defs>
+ <linearGradient id="cab" x1="0" x2="1"><stop stop-color="#5f6870"/><stop offset=".12" stop-color="#8d969e"/><stop offset=".85" stop-color="#7a838b"/><stop offset="1" stop-color="#525b63"/></linearGradient>
+ <linearGradient id="col" x1="0" x2="1"><stop stop-color="#9aa2a9"/><stop offset=".3" stop-color="#d9dde0"/><stop offset=".8" stop-color="#c3c8cc"/><stop offset="1" stop-color="#8e969d"/></linearGradient>
+ <linearGradient id="drum" x1="0" x2="1"><stop stop-color="#8f979e"/><stop offset=".18" stop-color="#e6e9eb"/><stop offset=".45" stop-color="#cfd4d7"/><stop offset=".8" stop-color="#b6bcc1"/><stop offset="1" stop-color="#7f878e"/></linearGradient>
+ <linearGradient id="top" x1="0" x2="1"><stop stop-color="#14181c"/><stop offset=".3" stop-color="#3b434a"/><stop offset=".7" stop-color="#252b31"/><stop offset="1" stop-color="#0f1215"/></linearGradient>
+ <linearGradient id="pipe" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#f2f4f5"/><stop offset=".5" stop-color="#b8bfc4"/><stop offset="1" stop-color="#7d868d"/></linearGradient>
+ <radialGradient id="gauge"><stop stop-color="#ffffff"/><stop offset=".8" stop-color="#e8ecee"/><stop offset="1" stop-color="#9aa4aa"/></radialGradient>
+ <radialGradient id="lamp" cx=".4" cy=".35"><stop stop-color="#ff8a80"/><stop offset=".6" stop-color="#e53935"/><stop offset="1" stop-color="#8e1b1b"/></radialGradient>
+ <filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3"/></filter>
+</defs>
+<ellipse cx="112" cy="240" rx="102" ry="7" fill="#0b1118" opacity=".45" filter="url(#sh)"/>
+<!-- pipes on top -->
+<path d="M44 40 V22 Q44 16 50 16 H150 Q156 16 156 22 V40" fill="none" stroke="url(#pipe)" stroke-width="7" stroke-linecap="round"/>
+<rect x="88" y="10" width="10" height="12" rx="2" fill="#3a83c9" stroke="#1d4f80"/>
+<rect x="128" y="10" width="10" height="12" rx="2" fill="#3a83c9" stroke="#1d4f80"/>
+<circle cx="70" cy="16" r="5" fill="#c62828" stroke="#7f1414"/>
+<!-- big drum -->
+<path d="M112 46 Q160 38 204 46 V226 Q160 234 112 226 Z" fill="url(#drum)" stroke="#7c858c" stroke-width="1.2"/>
+<path d="M116 34 Q160 26 200 34 V52 Q160 60 116 52 Z" fill="url(#top)" stroke="#0a0d10"/>
+<ellipse cx="158" cy="34" rx="42" ry="7" fill="#3c454c" stroke="#0a0d10"/>
+<path d="M112 210 Q160 218 204 210" fill="none" stroke="#8d969d" stroke-width="1"/>
+<!-- ladder -->
+<g stroke="#2a3036" stroke-width="2.2" fill="none"><path d="M196 60 V232 M212 60 V232"/><path d="M196 84 H212 M196 112 H212 M196 140 H212 M196 168 H212 M196 196 H212 M196 224 H212"/></g>
+<!-- middle column with gauge -->
+<path d="M90 44 L116 44 L116 228 L90 228 Z" fill="url(#col)" stroke="#7b848b" stroke-width="1.1"/>
+<circle cx="103" cy="86" r="10" fill="url(#gauge)" stroke="#4b545b" stroke-width="1.6"/>
+<path d="M103 86 L97 80" stroke="#1c2126" stroke-width="1.4" stroke-linecap="round"/>
+<circle cx="103" cy="86" r="1.6" fill="#1c2126"/>
+<rect x="96" y="58" width="14" height="4" rx="1" fill="#1e5aa8" opacity=".75"/>
+<!-- control cabinet -->
+<path d="M10 40 L92 40 L92 232 L10 232 Z" fill="url(#cab)" stroke="#454d54" stroke-width="1.3"/>
+<rect x="18" y="48" width="66" height="88" rx="2" fill="#eef1f2" stroke="#9aa3a9"/>
+<rect x="24" y="53" width="22" height="4" rx="1" fill="#1e5aa8" opacity=".7"/>
+<g stroke="#b8c0c5" stroke-width=".8"><path d="M20 66 H82 M20 84 H82 M20 112 H82"/></g>
+<g fill="#ef6c00"><rect x="24" y="60" width="7" height="4" rx=".8"/><rect x="24" y="96" width="7" height="4" rx=".8"/><rect x="24" y="124" width="7" height="4" rx=".8"/></g>
+<g fill="#c62828"><rect x="24" y="70" width="7" height="3" rx=".6"/><rect x="24" y="75" width="7" height="3" rx=".6"/><rect x="24" y="80" width="7" height="3" rx=".6"/><rect x="24" y="88" width="7" height="3" rx=".6"/></g>
+<g fill="#cfd5d9"><rect x="34" y="71" width="20" height="2" rx="1"/><rect x="34" y="76" width="16" height="2" rx="1"/><rect x="34" y="81" width="18" height="2" rx="1"/><rect x="34" y="97" width="20" height="2" rx="1"/><rect x="34" y="125" width="20" height="2" rx="1"/></g>
+<circle cx="72" cy="61" r="4.2" fill="#1c2126"/><rect x="71.2" y="57.5" width="1.6" height="4" fill="#d9dde0"/>
+<circle cx="72" cy="76" r="4.2" fill="#1c2126"/><rect x="71.2" y="72.5" width="1.6" height="4" fill="#d9dde0"/>
+<circle cx="72" cy="98" r="5" fill="#2e7d32" stroke="#1b4d1e"/>
+<circle cx="72" cy="124" r="5" fill="#c62828" stroke="#7f1414"/>
+<!-- labels -->
+<rect x="22" y="146" width="16" height="9" fill="#fff" stroke="#333" stroke-width=".6"/><rect x="22" y="158" width="16" height="9" fill="#fff" stroke="#333" stroke-width=".6"/>
+<rect x="60" y="146" width="22" height="30" fill="#fff" stroke="#f57c00" stroke-width="1.4"/>
+<rect x="63" y="146" width="16" height="4" fill="#f57c00"/>
+<g fill="#b0b6ba"><rect x="63" y="154" width="16" height="1.4"/><rect x="63" y="158" width="14" height="1.4"/><rect x="63" y="162" width="16" height="1.4"/><rect x="63" y="166" width="12" height="1.4"/></g>
+<rect x="24" y="140" width="5" height="14" rx="1.5" fill="#c9cfd3" stroke="#5f686f" stroke-width=".8" transform="translate(-6 0)"/>
+<rect x="30" y="188" width="44" height="34" fill="#6e7780" opacity=".55"/>
+<!-- number and beacon -->
+<rect x="0" y="42" width="12" height="18" fill="#fff" stroke="#333" stroke-width=".8"/>
+<text x="6" y="56" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="14" fill="#111">1</text>
+<rect x="15" y="26" width="10" height="14" fill="#eceff1" stroke="#7b848b"/>
+<path d="M14 26 V16 Q20 6 26 16 V26 Z" fill="url(#lamp)" stroke="#7f1414"/>
+</svg>

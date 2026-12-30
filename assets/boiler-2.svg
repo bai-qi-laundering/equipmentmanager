@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 250" width="200" height="250" role="img" aria-label="鍋爐 2">
+<defs>
+ <linearGradient id="cab" x1="0" x2="1"><stop stop-color="#9aa2a8"/><stop offset=".1" stop-color="#d3d7da"/><stop offset=".85" stop-color="#c2c7cb"/><stop offset="1" stop-color="#8b939a"/></linearGradient>
+ <linearGradient id="tow" x1="0" x2="1"><stop stop-color="#5c646b"/><stop offset=".15" stop-color="#8c949b"/><stop offset=".8" stop-color="#7d858c"/><stop offset="1" stop-color="#4f575e"/></linearGradient>
+ <linearGradient id="win" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#0d1a14"/><stop offset="1" stop-color="#1c2a24"/></linearGradient>
+ <radialGradient id="gauge"><stop stop-color="#ffffff"/><stop offset=".8" stop-color="#e8ecee"/><stop offset="1" stop-color="#9aa4aa"/></radialGradient>
+ <filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3"/></filter>
+ <filter id="glow" x="-50%" y="-100%" width="200%" height="300%"><feGaussianBlur stdDeviation="2.2"/></filter>
+</defs>
+<ellipse cx="100" cy="240" rx="92" ry="7" fill="#0b1118" opacity=".45" filter="url(#sh)"/>
+<rect x="40" y="6" width="9" height="12" rx="2" fill="#dfe3e6" stroke="#8b939a"/>
+<!-- big cabinet -->
+<path d="M8 16 L122 16 L124 234 L8 234 Z" fill="url(#cab)" stroke="#7b848b" stroke-width="1.3"/>
+<path d="M14 22 L118 22 L118 228 L14 228 Z" fill="none" stroke="#a9b0b5" stroke-width=".9"/>
+<rect x="14" y="26" width="34" height="10" rx="2" fill="#1e5aa8"/>
+<rect x="17" y="29" width="28" height="4" rx="1" fill="#e3edf7"/>
+<rect x="16" y="44" width="12" height="20" fill="#fff" stroke="#333" stroke-width=".8"/>
+<text x="22" y="59" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="15" fill="#111">2</text>
+<circle cx="90" cy="86" r="13" fill="url(#gauge)" stroke="#3d454c" stroke-width="2.2"/>
+<path d="M90 86 L95 96" stroke="#1c2126" stroke-width="1.5" stroke-linecap="round"/>
+<circle cx="90" cy="86" r="1.8" fill="#1c2126"/>
+<rect x="88" y="148" width="7" height="22" rx="2" fill="#e7eaec" stroke="#6b747b"/>
+<rect x="89.8" y="152" width="3.4" height="10" rx="1" fill="#8e979d"/>
+<!-- control tower -->
+<path d="M124 12 L186 12 L192 22 L192 232 L124 232 Z" fill="url(#tow)" stroke="#454d54" stroke-width="1.3"/>
+<path d="M124 12 L186 12 L192 22 L124 22 Z" fill="#9aa2a8" opacity=".7"/>
+<rect x="131" y="34" width="44" height="5" rx="1" fill="#2f6fbf" opacity=".6"/>
+<rect x="128" y="50" width="60" height="40" rx="3" fill="#7d858c" stroke="#4e565d"/>
+<rect x="132" y="54" width="52" height="32" rx="2" fill="url(#win)" stroke="#2a3238"/>
+<ellipse cx="158" cy="64" rx="20" ry="4.5" fill="none" stroke="#39ff6a" stroke-width="3" filter="url(#glow)"/>
+<ellipse cx="158" cy="64" rx="20" ry="4.5" fill="none" stroke="#7dff9a" stroke-width="1.6"/>
+<g fill="#c8d0cc"><rect x="138" y="75" width="10" height="1.8"/><rect x="152" y="75" width="18" height="1.8"/><rect x="138" y="79" width="26" height="1.8"/></g>
+<rect x="128" y="94" width="60" height="26" rx="2" fill="#8c949b" stroke="#5a6269"/>
+<circle cx="146" cy="107" r="4.5" fill="#3a4148" stroke="#1d2226"/>
+<circle cx="164" cy="107" r="7" fill="#3a4148" stroke="#1d2226"/>
+<rect x="138" y="126" width="40" height="9" rx="2" fill="#8c949b" stroke="#5a6269"/>
+<rect x="148" y="128" width="20" height="5" rx="1" fill="#43a047"/>
+<!-- warning and voltage labels -->
+<rect x="136" y="144" width="44" height="46" fill="#fff" stroke="#f57c00" stroke-width="1.6"/>
+<rect x="136" y="144" width="44" height="6" fill="#f57c00"/>
+<g fill="#b0b6ba"><rect x="140" y="155" width="36" height="1.4"/><rect x="140" y="159" width="32" height="1.4"/><rect x="140" y="163" width="36" height="1.4"/><rect x="140" y="167" width="28" height="1.4"/><rect x="140" y="173" width="36" height="1.4"/><rect x="140" y="177" width="30" height="1.4"/><rect x="140" y="181" width="34" height="1.4"/></g>
+<rect x="144" y="196" width="28" height="11" fill="#fff" stroke="#333" stroke-width=".7"/><rect x="144" y="210" width="28" height="11" fill="#fff" stroke="#333" stroke-width=".7"/>
+<g fill="#111"><rect x="149" y="200" width="18" height="4"/><rect x="149" y="214" width="18" height="4"/></g>
+</svg>
