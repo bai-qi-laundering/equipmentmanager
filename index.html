@@ -194,7 +194,7 @@ body.panel-open .equipment-tools{display:none}
   <input class="search" id="search" placeholder="搜尋設備名稱…">
   <div class="mode"><button id="view3dBtn" type="button" class="active"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 7.5 12 12l8-4.5L12 3Z"/><path d="M4 12.5 12 17l8-4.5M4 16.5 12 21l8-4.5"/></svg>3D 全景</button><button id="viewTopBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4zM4 10h16M9 6v12"/></svg>平面俯視</button><button id="viewFlatBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h7v7H4zM13 5h7v7h-7zM4 14h7v5H4zM13 14h7v5h-7z"/></svg>平面地圖</button><button id="resetBtn" type="button">全圖</button><button id="refreshAllBtn" type="button">同步資料</button></div>
 </div>
-<div id="faultGlobalBar"><button id="addFaultGlobal" type="button">＋新增故障</button><span id="openFaultBadge" role="status">待處理故障 0</span></div>
+<div id="faultGlobalBar"><button id="addFaultGlobal" type="button">＋新增故障</button><button id="usageOverviewBtn" type="button">全廠用量</button><span id="openFaultBadge" role="status">待處理故障 0</span></div>
 <div class="hint" id="hint">單指旋轉 · 可切換平移 · 雙指縮放 · 點設備查看資料</div><div id="syncBadge" style="position:fixed;z-index:11;right:18px;top:82px;padding:6px 10px;border-radius:999px;background:rgba(5,20,38,.72);border:1px solid #245b88;color:#a9c9df;font-size:12px;pointer-events:none">資料同步：檢查中</div>
 <div class="side"><button>▧<br>地圖</button><button>⚙<br>設備</button><button>✓<br>清潔</button><button>◷<br>保養</button><button>⚒<br>維修</button></div>
 <div class="palette"><h3>設備分類 · 點選分類查看機台</h3><div class="items" id="items"></div></div>
@@ -247,6 +247,7 @@ body.panel-open .equipment-tools{display:none}
 <dialog id="partsDialog" aria-labelledby="partsTitle"><form id="partsForm" novalidate><header><div><b id="partsTitle">零件備品</b><small id="partsSub"></small></div><button type="button" id="partsCancelX" aria-label="關閉零件備品">×</button></header><p class="parts-hint">看板只顯示「名稱＋庫存量」，點名稱才會展開料號、規格、供應商、存放位置。料號填庫存系統的「物品編號」（例如 A-1），庫存量就會由庫存系統自動帶入。</p><p class="parts-hint" id="partsInvNote"></p><div id="partsRows"></div><div class="parts-tools"><button type="button" id="partsAdd">＋ 新增零件</button><span class="parts-gap"></span><button type="button" id="partsExport">匯出全部設備 CSV</button><label class="parts-import">匯入 CSV<input type="file" id="partsImport" accept=".csv,text/csv"></label></div><p id="partsStatus" role="status"></p><footer><button type="button" id="partsCancel">取消</button><button type="submit" id="partsSave" class="parts-primary">儲存到 NAS</button></footer></form></dialog>
 <script src="./vendor/three-0.128.0.min.js" defer></script>
 <script src="./vendor/OrbitControls-0.128.0.js" defer></script>
+<script src="./usage-cards.js" defer></script>
 <script type="module">
 import {INSPECTION_TEMPLATES,validDay,addDays,addMonths,weekOnOrAfter,firstTuesday,advanceTask,machineCategory,machineTasks as sharedMachineTasks,taskDue as sharedTaskDue} from './server/inspection-rules.mjs';
 const API_BASE='https://fileserver.tailbb066f.ts.net:8443',SYNC_KEY='factory3dPositions_C_STYLE_V2';
@@ -1645,6 +1646,7 @@ function renderEquipDash(){
   <div class="dash-actions"><button type="button" id="dashInspect" class="dash-primary">✓ 開啟查檢清單</button><button type="button" id="dashEdit">${canManage()?'✎ 編輯資料・故障與維修':'查看資料・故障與維修'}</button></div>
  </section>
  <aside class="dash-side" data-logs="${logSig}">
+  ${globalThis.usageCards?.card(root.userData.id)||''}
   <section class="dash-card"><h3>查檢結果 <small>近 90 天</small></h3>${dashDonut(d.result)}</section>
   <section class="dash-card"><h3>設備資料</h3><div class="dash-info">${info.map(([k,v])=>`<div><span>${k}</span><b>${I(v)}</b></div>`).join('')}</div></section>
   <section class="dash-card"><h3>清潔與保養</h3>${dashCycle('機台清潔',s.clean&&validDay(String(s.clean).slice(0,10))?String(s.clean).slice(0,10):m.cleaningLastDate,Number(m.cleaningCycleDays),today)}${dashCycle('定期保養',m.maintenanceLastDate,Number(m.maintenanceCycleDays),today)}<ul class="dash-tasks">${nextTasks}</ul></section>
@@ -1717,6 +1719,7 @@ function closeEquipDash(keepSelection=false){
 }
 let dashHideTimer=0;
 function dashCoversMap(){return document.body.classList.contains('dash-open')&&matchMedia('(max-width:900px)').matches;}
+globalThis.addEventListener?.('usage-cards-updated',()=>refreshEquipDash());
 function refreshEquipDash(){if(dashRoot&&!document.getElementById('equipDash')?.hidden)renderEquipDash();}
 document.getElementById('dashClose')?.addEventListener('click',()=>closeEquipDash());
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&dashRoot&&!document.querySelector('dialog[open]')){event.preventDefault();closeEquipDash();}});
@@ -3254,7 +3257,7 @@ body.dash-open #orbit3dPad,body.dash-open #inspectionEntry,body.dash-open #pushS
  html body .top .mode button svg{width:16px!important;height:16px!important}
  /* 原本散在畫面上的按鈕收進下方分頁列 */
  html body #faultGlobalBar,html body #inspectionEntry,html body #pushSetupBtn,html body .touch-help{display:none!important}
- html body #phoneTabs{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;z-index:36;left:0;right:0;bottom:0;padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:rgba(6,15,27,.97);border-top:1px solid rgba(56,189,248,.28);box-shadow:0 -8px 24px rgba(0,0,0,.35)}
+ html body #phoneTabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;z-index:36;left:0;right:0;bottom:0;padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:rgba(6,15,27,.97);border-top:1px solid rgba(56,189,248,.28);box-shadow:0 -8px 24px rgba(0,0,0,.35)}
  html body #phoneTabs button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:54px;padding:4px 0;border:0;border-radius:12px;background:transparent;box-shadow:none;color:#a7c4d8;font-size:14px;font-weight:700}
  html body #phoneTabs button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
  html body #phoneTabs button[aria-pressed="true"]{color:#fff;background:rgba(20,142,211,.28)}
@@ -3288,6 +3291,7 @@ body.dash-open #orbit3dPad,body.dash-open #inspectionEntry,body.dash-open #pushS
 <button type="button" id="phoneTabCats" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>設備分類</button>
 <button type="button" id="phoneTabCheck"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M8.5 12.5l2.5 2.5 4.5-5"/></svg>查檢清單</button>
 <button type="button" id="phoneTabFault"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 2.8 19.5h18.4L12 4Z"/><path d="M12 10v4.5M12 17.2v.3"/></svg>回報故障<span id="phoneFaultCount" hidden>0</span></button>
+<button type="button" id="phoneTabUsage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 20v-7M12 20V5M17 20v-10"/></svg>全廠用量</button>
 <button type="button" id="phoneTabPush"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15L6 16Z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>通知設定</button>
 </nav>
 <script>
@@ -3306,6 +3310,7 @@ body.dash-open #orbit3dPad,body.dash-open #inspectionEntry,body.dash-open #pushS
  $('items').addEventListener('click',()=>setCats(false));
  $('phoneTabCheck').onclick=()=>{setCats(false);$('inspectionEntry').click();};
  $('phoneTabFault').onclick=()=>{setCats(false);$('addFaultGlobal').click();};
+ $('phoneTabUsage').onclick=()=>{setCats(false);$('usageOverviewBtn').click();};
  $('phoneTabPush').onclick=()=>{setCats(false);$('pushSetupBtn').click();};
  const fc=$('phoneFaultCount'),m=/(\d+)/.exec($('openFaultBadge')?.textContent||'');if(m){fc.textContent=m[1];fc.hidden=m[1]==='0';}
  relayout();
