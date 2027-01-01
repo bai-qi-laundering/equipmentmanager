@@ -473,8 +473,9 @@ function renderEquipmentExtras(root){document.getElementById('eqVendor').value=r
 function isFault(record){return record?.type==='故障';}
 function faultStatusOf(record){if(!isFault(record))return '';return ['待修','處理中','已修復'].includes(record.status)?record.status:'待修';}
 function isOpenFault(record){const status=faultStatusOf(record);return status==='待修'||status==='處理中';}
-// 按過「報修」（LINE 小助理在備註寫「報修（誰）」）且還沒修好的故障：地圖上打大驚嘆號、標「異常」。
+// 還沒修好的故障：地圖一律標「異常」。按過「報修」的（LINE 小助理在備註寫「報修（誰）」）再加大驚嘆號。
 function isReportedFault(record){return isOpenFault(record)&&/報修（/.test(String(record.notes||'').replace(/不報修/g,''));}
+function unfixedFaults(root){try{return equipmentRecords(root).filter(isOpenFault);}catch{return [];}}
 function reportedFaults(root){try{return equipmentRecords(root).filter(isReportedFault);}catch{return [];}}
 function equipmentRecords(root){
  if(!root)return [];
@@ -734,7 +735,7 @@ function renderOpenFaultList(){
  if(!rows.length){box.innerHTML='<p class="ofl-empty">目前沒有待處理的故障 ✅</p>';return;}
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  box.innerHTML=rows.map(r=>`<button type="button" class="ofl-machine" data-id="${esc(r.root.userData.id)}" data-alert="${r.reported?1:0}">
-  <header>${r.reported?'<i class="ofl-bang" aria-hidden="true">!</i>':''}<b>${esc(r.root.userData.name)}</b>${r.reported?'<em>異常・已報修</em>':''}<span>${r.faults.length} 筆</span></header>
+  <header>${r.reported?'<i class="ofl-bang" aria-hidden="true">!</i>':''}<b>${esc(r.root.userData.name)}</b>${r.reported?'<em>異常・已報修</em>':'<em>異常</em>'}<span>${r.faults.length} 筆</span></header>
   ${r.faults.map(f=>`<p><span class="ofl-status" data-status="${esc(faultStatusOf(f))}">${esc(faultStatusOf(f))}</span>${isReportedFault(f)?'<span class="ofl-tag">已報修</span>':''}<span class="ofl-issue">${esc(f.issue||'（未填情形）')}</span><small>${esc(String(f.date||'').replace(/-/g,'/'))}・${faultAgeText(f.date)}${f.reporter?'・'+esc(f.reporter):''}</small></p>`).join('')}
  </button>`).join('');
 }
@@ -742,7 +743,7 @@ function openOpenFaultList(){
  let dlg=document.getElementById('openFaultList');
  if(!dlg){
   dlg=document.createElement('dialog');dlg.id='openFaultList';dlg.setAttribute('aria-labelledby','openFaultListTitle');
-  dlg.innerHTML='<header class="ofl-head"><b id="openFaultListTitle">待處理故障</b><button type="button" class="ofl-close">關閉 ×</button></header><p class="ofl-hint">點一台設備，打開它的看板處理故障。紅色驚嘆號＝已報修、還沒修好。</p><button type="button" class="ofl-add">＋ 回報新故障</button><div class="ofl-body"></div>';
+  dlg.innerHTML='<header class="ofl-head"><b id="openFaultListTitle">待處理故障</b><button type="button" class="ofl-close">關閉 ×</button></header><p class="ofl-hint">點一台設備，打開它的看板處理故障。還沒修好的都會標異常；紅色驚嘆號＝已報修。</p><button type="button" class="ofl-add">＋ 回報新故障</button><div class="ofl-body"></div>';
   dlg.querySelector('.ofl-close').onclick=()=>dlg.close();
   dlg.querySelector('.ofl-add').onclick=()=>{dlg.close();openRepairEditor({mode:'fault'});};
   dlg.addEventListener('click',e=>{if(e.target===dlg){dlg.close();return;}const b=e.target.closest('.ofl-machine');if(!b)return;const root=groups.get(b.dataset.id);if(!root)return;dlg.close();select(root);});
@@ -1162,10 +1163,10 @@ function renderMapStatus(){
  const today=taipeiToday();
  for(const root of groups.values()){
   const summary=machineSummary(root.userData),el=root.userData.hotspot;
-  const alert=root.userData.status!=='停用'&&reportedFaults(root).length>0;el.dataset.alert=alert?'1':'';
-  const state=root.userData.status==='停用'?'stopped':alert||summary.issues||root.userData.status==='維修中'?'issue':summary.due&&summary.due<today?'overdue':summary.due===today?'due':'normal';
+  const alert=root.userData.status!=='停用'&&reportedFaults(root).length>0;el.dataset.alert=alert?'1':'';const faulty=unfixedFaults(root).length>0;
+  const state=root.userData.status==='停用'?'stopped':faulty||summary.issues||root.userData.status==='維修中'?'issue':summary.due&&summary.due<today?'overdue':summary.due===today?'due':'normal';
   el.dataset.state=state;
-  const text=alert?'異常・已報修':state==='issue'?'異常待處理':state==='overdue'?'查檢逾期':state==='due'?'今日查檢':state==='stopped'?'停用':'';
+  const text=alert?'異常・已報修':state==='issue'&&faulty?'異常・故障未修復':state==='issue'?'異常待處理':state==='overdue'?'查檢逾期':state==='due'?'今日查檢':state==='stopped'?'停用':'';
   el.title=root.userData.name+(text?'｜'+text:'');el.setAttribute('aria-label',el.title);
  }
  syncFactory3DStatus();
@@ -1630,7 +1631,7 @@ function equipmentVisual(root){
  const today=taipeiToday();
  if(status==='停用')return {key:'stopped',label:'停用',color:0x94a3b8,mark:'停用'};
  if(reportedFaults(root).length)return {key:'issue',label:'異常',color:0xfb7185,mark:'異常',alert:true};
- if(summary.issues)return {key:'issue',label:'異常',color:0xfb7185,mark:'異常'};
+ if(unfixedFaults(root).length||summary.issues)return {key:'issue',label:'異常',color:0xfb7185,mark:'異常'};
  if(status==='維修中'||status==='待保養')return {key:'maint',label:status,color:0xf59e0b,mark:status};
  if(summary.due&&summary.due<today)return {key:'overdue',label:'查檢逾期',color:0xf59e0b,mark:'查檢逾期'};
  if(summary.due===today)return {key:'due',label:'今日查檢',color:0x38bdf8,mark:'今日查檢'};
