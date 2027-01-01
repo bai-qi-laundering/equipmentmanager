@@ -117,7 +117,7 @@ test('fault and repair rows both have edit and delete controls',async()=>{
   assert.equal(w.document.querySelector('#repairList .fault-chip[data-status="維修"]').textContent,'維修');
   assert.equal(w.document.querySelector('#faultsCard').textContent.includes('＋ 新增維修紀錄'),false);
   assert.equal(w.document.querySelector('#repairsCard').textContent.includes('＋新增故障'),false);
-  assert.notEqual(w.document.querySelector('[data-equipment-id="N5-01"]').dataset.state,'issue');
+  assert.equal(w.document.querySelector('[data-equipment-id="N5-01"]').dataset.state,'issue');
   assert.equal(w.document.getElementById('openFaultBadge').textContent,'待處理故障 1');
   const access='ab'.repeat(32);
   root.userData.serverRepairs[0].photos=[
@@ -304,13 +304,15 @@ test('a full phone storage with NAS unreachable says the fault was not saved',as
  }finally{dom.window.close();}
 });
 
-test('reported faults mark the machine 異常 with a big ! and the pending list opens each machine',async()=>{
+test('every unfixed fault marks the machine 異常, reported ones add a big !, and the pending list opens each machine',async()=>{
  const layout={syncVersion:2,repairVersion:1,positions:[
   {id:'N5-01',name:'N5',type:'燙床設備',kind:'lineN5',x:1,z:1,status:'正常',notes:'',version:'1',repairs:[
    {id:'r1',type:'故障',date:'2026-12-20',issue:'皮帶斷掉',status:'處理中',reporter:'阿明',notes:'12/20 10:00 報修（小王）'}]},
   {id:'DRY-01',name:'烘乾機 #6',type:'烘乾設備',kind:'dryer',x:2,z:2,status:'正常',notes:'',version:'1',repairs:[
    {id:'r2',type:'故障',date:'2026-12-28',issue:'不加熱',status:'待修',notes:'12/28 11:00 不報修，未排除（阿花）'},
-   {id:'r3',type:'故障',date:'2026-12-01',issue:'舊的',status:'已修復',notes:'12/01 10:00 報修（小王）'}]}]};
+   {id:'r3',type:'故障',date:'2026-12-01',issue:'舊的',status:'已修復',notes:'12/01 10:00 報修（小王）'}]},
+  {id:'W50-01',name:'50K',type:'洗滌設備',kind:'iwe50',x:3,z:3,status:'正常',notes:'',version:'1',repairs:[
+   {id:'r4',type:'故障',date:'2026-12-01',issue:'修好了',status:'已修復',notes:'12/01 10:00 報修（小王）'}]}]};
  const {dom,w,h}=await setup(false,(path)=>path.endsWith('layout')?Response.json(layout):null);
  try{
   assert.equal(await h.loadRemoteLayout(),true);
@@ -319,6 +321,9 @@ test('reported faults mark the machine 異常 with a big ! and the pending list 
   assert.equal(spot('N5-01').dataset.state,'issue');
   assert.match(spot('N5-01').title,/異常・已報修/);
   assert.equal(spot('DRY-01').dataset.alert,'','an unreported fault gets no !');
+  assert.equal(spot('DRY-01').dataset.state,'issue','an unreported fault is still 異常');
+  assert.match(spot('DRY-01').title,/異常・故障未修復/);
+  assert.notEqual(spot('W50-01').dataset.state,'issue','a machine whose only fault is fixed is not 異常');
   const badge=w.document.getElementById('openFaultBadge');
   assert.equal(badge.tagName,'BUTTON');
   assert.equal(badge.textContent,'待處理故障 2');
