@@ -303,3 +303,36 @@ test('a full phone storage with NAS unreachable says the fault was not saved',as
   assert.equal(w.document.getElementById('repairDialog').hasAttribute('open'),true,'the form stays open so nothing typed is lost');
  }finally{dom.window.close();}
 });
+
+test('reported faults mark the machine 異常 with a big ! and the pending list opens each machine',async()=>{
+ const layout={syncVersion:2,repairVersion:1,positions:[
+  {id:'N5-01',name:'N5',type:'燙床設備',kind:'lineN5',x:1,z:1,status:'正常',notes:'',version:'1',repairs:[
+   {id:'r1',type:'故障',date:'2026-12-20',issue:'皮帶斷掉',status:'處理中',reporter:'阿明',notes:'12/20 10:00 報修（小王）'}]},
+  {id:'DRY-01',name:'烘乾機 #6',type:'烘乾設備',kind:'dryer',x:2,z:2,status:'正常',notes:'',version:'1',repairs:[
+   {id:'r2',type:'故障',date:'2026-12-28',issue:'不加熱',status:'待修',notes:'12/28 11:00 不報修，未排除（阿花）'},
+   {id:'r3',type:'故障',date:'2026-12-01',issue:'舊的',status:'已修復',notes:'12/01 10:00 報修（小王）'}]}]};
+ const {dom,w,h}=await setup(false,(path)=>path.endsWith('layout')?Response.json(layout):null);
+ try{
+  assert.equal(await h.loadRemoteLayout(),true);
+  const spot=id=>w.document.querySelector(`.map-hotspot[data-equipment-id="${id}"]`);
+  assert.equal(spot('N5-01').dataset.alert,'1');
+  assert.equal(spot('N5-01').dataset.state,'issue');
+  assert.match(spot('N5-01').title,/異常・已報修/);
+  assert.equal(spot('DRY-01').dataset.alert,'','an unreported fault gets no !');
+  const badge=w.document.getElementById('openFaultBadge');
+  assert.equal(badge.tagName,'BUTTON');
+  assert.equal(badge.textContent,'待處理故障 2');
+  badge.click();
+  const dlg=w.document.getElementById('openFaultList');
+  assert.ok(dlg.hasAttribute('open'));
+  assert.match(dlg.querySelector('#openFaultListTitle').textContent,/2 筆 · 2 台/);
+  const rows=[...dlg.querySelectorAll('.ofl-machine')];
+  assert.deepEqual(rows.map(r=>r.dataset.id),['N5-01','DRY-01'],'reported machines first');
+  assert.equal(rows[0].dataset.alert,'1');
+  assert.match(rows[0].textContent,/皮帶斷掉/);assert.match(rows[0].textContent,/已報修/);
+  assert.match(rows[1].textContent,/不加熱/);assert.doesNotMatch(rows[1].textContent,/舊的/);
+  rows[1].click();
+  assert.equal(dlg.hasAttribute('open'),false);
+  assert.equal(w.document.querySelector('.map-hotspot.selected')?.dataset.equipmentId,'DRY-01');
+ }finally{dom.window.close();}
+});
