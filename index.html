@@ -181,6 +181,35 @@ body.panel-open .equipment-tools{display:none}
 </style><style>
 .map-hotspot::after{position:absolute;right:2px;top:2px;border-radius:10px;padding:3px 6px;color:white;font-size:12px;line-height:1.2;background:#9a5a13;white-space:nowrap;pointer-events:none}
 .map-hotspot[data-state="issue"]::after{content:"! 異常";background:#ac342c}
+@keyframes alertBounce{0%,100%{transform:translate(-50%,0) scale(1)}50%{transform:translate(-50%,-6px) scale(1.08)}}
+.map-hotspot[data-alert="1"]::before{content:"!";position:absolute;left:50%;top:-6px;z-index:6;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#ff6b6b,#dc2626 60%,#991b1b);color:#fff;font:900 30px/1 Arial,Helvetica,sans-serif;border:3px solid #fff;box-shadow:0 0 0 4px rgba(220,38,38,.35),0 0 18px rgba(248,113,113,.9);transform:translate(-50%,0);animation:alertBounce 1.2s ease-in-out infinite;pointer-events:none}
+.equip-alert{display:none}
+.equip-label[data-alert="1"] .equip-alert{position:absolute;left:50%;bottom:calc(100% + 6px);display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#ff6b6b,#dc2626 60%,#991b1b);color:#fff;font:900 26px/1 Arial,Helvetica,sans-serif;font-style:normal;border:3px solid #fff;box-shadow:0 0 0 4px rgba(220,38,38,.35),0 0 16px rgba(248,113,113,.9);transform:translate(-50%,0);animation:alertBounce 1.2s ease-in-out infinite;pointer-events:none}
+.equip-label[data-alert="1"]{border-color:#f87171!important;box-shadow:0 0 12px rgba(248,113,113,.7)!important;overflow:visible!important}
+@media (prefers-reduced-motion:reduce){.map-hotspot[data-alert="1"]::before,.equip-label[data-alert="1"] .equip-alert{animation:none}}
+#openFaultBadge{cursor:pointer;font:inherit}
+#openFaultList{width:min(480px,calc(100vw - 24px));max-height:88dvh;overflow:auto;box-sizing:border-box;border:1px solid #577c9b;border-radius:16px;background:#071421;color:#e2e8f0;padding:14px}
+#openFaultList::backdrop{background:#000b}
+#openFaultList .ofl-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:18px}
+#openFaultList .ofl-close{min-height:44px;padding:6px 12px;border:1px solid #577c9b;border-radius:10px;background:#0b2a44;color:#fff;font-size:16px}
+#openFaultList .ofl-hint{margin:6px 0 10px;color:#94a3b8;font-size:13px}
+#openFaultList .ofl-add{display:block;width:100%;min-height:44px;margin:0 0 10px;border:1px dashed #38bdf8;border-radius:12px;background:#0b2a44;color:#e0f2fe;font:inherit;font-weight:800;font-size:16px;cursor:pointer}
+#openFaultList .ofl-empty{padding:24px 0;text-align:center;color:#a7f3c0;font-size:16px}
+.ofl-machine{display:block;width:100%;margin:0 0 8px;padding:10px 12px;text-align:left;border:1px solid rgba(56,189,248,.35);border-radius:12px;background:#0b1d30;color:#e2e8f0;font:inherit;cursor:pointer}
+.ofl-machine:hover,.ofl-machine:focus-visible{border-color:#38bdf8;background:#0e2740}
+.ofl-machine[data-alert="1"]{border-color:#f87171;background:linear-gradient(90deg,rgba(220,38,38,.22),#0b1d30 60%)}
+.ofl-machine header{display:flex;align-items:center;gap:8px;font-size:16px}
+.ofl-machine header b{flex:1;min-width:0}
+.ofl-machine header em{font-style:normal;font-size:12px;font-weight:800;color:#fecaca;background:#7f1d1d;border-radius:6px;padding:2px 6px}
+.ofl-machine header span{color:#94a3b8;font-size:13px;white-space:nowrap}
+.ofl-bang{display:grid;place-items:center;flex:none;width:26px;height:26px;border-radius:50%;background:#dc2626;color:#fff;font:900 18px/1 Arial,Helvetica,sans-serif;font-style:normal;box-shadow:0 0 10px rgba(248,113,113,.8)}
+.ofl-machine p{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0 0;padding-top:8px;border-top:1px solid rgba(56,189,248,.15);font-size:14px}
+.ofl-issue{flex:1 1 60%;min-width:0;color:#f1f5f9}
+.ofl-machine small{flex-basis:100%;color:#94a3b8;font-size:12px}
+.ofl-status{padding:1px 7px;border-radius:6px;font-size:12px;font-weight:800;background:#4d3a08;color:#fde68a}
+.ofl-status[data-status="處理中"]{background:#0c4a6e;color:#bae6fd}
+.ofl-tag{padding:1px 7px;border-radius:6px;font-size:12px;font-weight:800;background:#7f1d1d;color:#fecaca}
+@media(max-width:520px){.ofl-machine header{font-size:17px}.ofl-machine p{font-size:16px}.ofl-machine small{font-size:14px}#openFaultList .ofl-hint{font-size:15px}}
 .map-hotspot[data-state="overdue"]::after{content:"查檢逾期"}
 .map-hotspot[data-state="due"]::after{content:"今日查檢";background:#256c91}
 .map-hotspot[data-state="stopped"]::after{content:"停用";background:#4a5560}
@@ -194,7 +223,7 @@ body.panel-open .equipment-tools{display:none}
   <input class="search" id="search" placeholder="搜尋設備名稱…">
   <div class="mode"><button id="view3dBtn" type="button" class="active"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 7.5 12 12l8-4.5L12 3Z"/><path d="M4 12.5 12 17l8-4.5M4 16.5 12 21l8-4.5"/></svg>3D 全景</button><button id="viewTopBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4zM4 10h16M9 6v12"/></svg>平面俯視</button><button id="viewFlatBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h7v7H4zM13 5h7v7h-7zM4 14h7v5H4zM13 14h7v5h-7z"/></svg>平面地圖</button><button id="resetBtn" type="button">全圖</button><button id="refreshAllBtn" type="button">同步資料</button></div>
 </div>
-<div id="faultGlobalBar"><button id="addFaultGlobal" type="button">＋新增故障</button><button id="usageOverviewBtn" type="button">全廠用量</button><span id="openFaultBadge" role="status">待處理故障 0</span></div>
+<div id="faultGlobalBar"><button id="addFaultGlobal" type="button">＋新增故障</button><button id="usageOverviewBtn" type="button">全廠用量</button><button id="openFaultBadge" type="button" aria-haspopup="dialog">待處理故障 0</button></div>
 <div class="hint" id="hint">單指旋轉 · 可切換平移 · 雙指縮放 · 點設備查看資料</div><div id="syncBadge" style="position:fixed;z-index:11;right:18px;top:82px;padding:6px 10px;border-radius:999px;background:rgba(5,20,38,.72);border:1px solid #245b88;color:#a9c9df;font-size:12px;pointer-events:none">資料同步：檢查中</div>
 <div class="side"><button>▧<br>地圖</button><button>⚙<br>設備</button><button>✓<br>清潔</button><button>◷<br>保養</button><button>⚒<br>維修</button></div>
 <div class="palette"><h3>設備分類 · 點選分類查看機台</h3><div class="items" id="items"></div></div>
@@ -444,6 +473,9 @@ function renderEquipmentExtras(root){document.getElementById('eqVendor').value=r
 function isFault(record){return record?.type==='故障';}
 function faultStatusOf(record){if(!isFault(record))return '';return ['待修','處理中','已修復'].includes(record.status)?record.status:'待修';}
 function isOpenFault(record){const status=faultStatusOf(record);return status==='待修'||status==='處理中';}
+// 按過「報修」（LINE 小助理在備註寫「報修（誰）」）且還沒修好的故障：地圖上打大驚嘆號、標「異常」。
+function isReportedFault(record){return isOpenFault(record)&&/報修（/.test(String(record.notes||'').replace(/不報修/g,''));}
+function reportedFaults(root){try{return equipmentRecords(root).filter(isReportedFault);}catch{return [];}}
 function equipmentRecords(root){
  if(!root)return [];
  const fromServer=root.userData.serverRepairs;
@@ -460,6 +492,7 @@ function renderOpenFaultBadge(){
  const badge=document.getElementById('openFaultBadge');if(!badge)return;
  let count=0;groups.forEach(root=>{count+=equipmentRecords(root).filter(isOpenFault).length;});
  badge.textContent='待處理故障 '+count;
+ renderMapStatus();renderOpenFaultList();
  const tab=document.getElementById('phoneFaultCount');if(tab){tab.textContent=count;tab.hidden=!count;}
 }
 function queueRepair(equipmentId,record,action){
@@ -684,6 +717,42 @@ document.getElementById('equipDash').addEventListener('click',onRecordAction);
 document.getElementById('addFaultBtn').onclick=()=>{if(!selected)return;openRepairEditor({mode:'fault',equipmentId:selected.userData.id});};
 document.getElementById('addRepairBtn').onclick=()=>{if(!selected)return;openRepairEditor({mode:'repair',equipmentId:selected.userData.id});};
 document.getElementById('addFaultGlobal').onclick=()=>openRepairEditor({mode:'fault'});
+// ---------- 待處理故障清單：點「待處理故障 N」打開，點一台設備看它的看板 ----------
+function openFaultRows(){
+ const today=taipeiToday(),rows=[];
+ groups.forEach(root=>{
+  const faults=equipmentRecords(root).filter(isOpenFault).sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
+  if(faults.length)rows.push({root,faults,reported:faults.some(isReportedFault),oldest:String(faults[0].date||today)});
+ });
+ return rows.sort((a,b)=>(b.reported-a.reported)||a.oldest.localeCompare(b.oldest)||String(a.root.userData.name).localeCompare(String(b.root.userData.name),'zh-Hant'));
+}
+function faultAgeText(date){const d=date&&dayDiff(date,taipeiToday());return Number.isFinite(d)&&d>0?d+' 天':'今天';}
+function renderOpenFaultList(){
+ const dlg=document.getElementById('openFaultList');if(!dlg||!dlg.open)return;
+ const rows=openFaultRows(),box=dlg.querySelector('.ofl-body');
+ dlg.querySelector('#openFaultListTitle').textContent='待處理故障 '+rows.reduce((n,r)=>n+r.faults.length,0)+' 筆 · '+rows.length+' 台';
+ if(!rows.length){box.innerHTML='<p class="ofl-empty">目前沒有待處理的故障 ✅</p>';return;}
+ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ box.innerHTML=rows.map(r=>`<button type="button" class="ofl-machine" data-id="${esc(r.root.userData.id)}" data-alert="${r.reported?1:0}">
+  <header>${r.reported?'<i class="ofl-bang" aria-hidden="true">!</i>':''}<b>${esc(r.root.userData.name)}</b>${r.reported?'<em>異常・已報修</em>':''}<span>${r.faults.length} 筆</span></header>
+  ${r.faults.map(f=>`<p><span class="ofl-status" data-status="${esc(faultStatusOf(f))}">${esc(faultStatusOf(f))}</span>${isReportedFault(f)?'<span class="ofl-tag">已報修</span>':''}<span class="ofl-issue">${esc(f.issue||'（未填情形）')}</span><small>${esc(String(f.date||'').replace(/-/g,'/'))}・${faultAgeText(f.date)}${f.reporter?'・'+esc(f.reporter):''}</small></p>`).join('')}
+ </button>`).join('');
+}
+function openOpenFaultList(){
+ let dlg=document.getElementById('openFaultList');
+ if(!dlg){
+  dlg=document.createElement('dialog');dlg.id='openFaultList';dlg.setAttribute('aria-labelledby','openFaultListTitle');
+  dlg.innerHTML='<header class="ofl-head"><b id="openFaultListTitle">待處理故障</b><button type="button" class="ofl-close">關閉 ×</button></header><p class="ofl-hint">點一台設備，打開它的看板處理故障。紅色驚嘆號＝已報修、還沒修好。</p><button type="button" class="ofl-add">＋ 回報新故障</button><div class="ofl-body"></div>';
+  dlg.querySelector('.ofl-close').onclick=()=>dlg.close();
+  dlg.querySelector('.ofl-add').onclick=()=>{dlg.close();openRepairEditor({mode:'fault'});};
+  dlg.addEventListener('click',e=>{if(e.target===dlg){dlg.close();return;}const b=e.target.closest('.ofl-machine');if(!b)return;const root=groups.get(b.dataset.id);if(!root)return;dlg.close();select(root);});
+  document.body.appendChild(dlg);
+ }
+ if(!dlg.open)dlg.showModal();
+ renderOpenFaultList();
+}
+document.getElementById('openFaultBadge').onclick=openOpenFaultList;
+window.openOpenFaultList=openOpenFaultList;
 document.getElementById('cancelRepairBtn').onclick=()=>closeRepairDialog();
 document.getElementById('repairDialogClose').onclick=()=>closeRepairDialog();
 document.getElementById('repairEquipment').onchange=()=>{
@@ -1093,9 +1162,10 @@ function renderMapStatus(){
  const today=taipeiToday();
  for(const root of groups.values()){
   const summary=machineSummary(root.userData),el=root.userData.hotspot;
-  const state=root.userData.status==='停用'?'stopped':summary.issues||root.userData.status==='維修中'?'issue':summary.due&&summary.due<today?'overdue':summary.due===today?'due':'normal';
+  const alert=root.userData.status!=='停用'&&reportedFaults(root).length>0;el.dataset.alert=alert?'1':'';
+  const state=root.userData.status==='停用'?'stopped':alert||summary.issues||root.userData.status==='維修中'?'issue':summary.due&&summary.due<today?'overdue':summary.due===today?'due':'normal';
   el.dataset.state=state;
-  const text=state==='issue'?'異常待處理':state==='overdue'?'查檢逾期':state==='due'?'今日查檢':state==='stopped'?'停用':'';
+  const text=alert?'異常・已報修':state==='issue'?'異常待處理':state==='overdue'?'查檢逾期':state==='due'?'今日查檢':state==='stopped'?'停用':'';
   el.title=root.userData.name+(text?'｜'+text:'');el.setAttribute('aria-label',el.title);
  }
  syncFactory3DStatus();
@@ -1559,6 +1629,7 @@ function equipmentVisual(root){
  const summary=machineSummary(root.userData);
  const today=taipeiToday();
  if(status==='停用')return {key:'stopped',label:'停用',color:0x94a3b8,mark:'停用'};
+ if(reportedFaults(root).length)return {key:'issue',label:'異常',color:0xfb7185,mark:'異常',alert:true};
  if(summary.issues)return {key:'issue',label:'異常',color:0xfb7185,mark:'異常'};
  if(status==='維修中'||status==='待保養')return {key:'maint',label:status,color:0xf59e0b,mark:status};
  if(summary.due&&summary.due<today)return {key:'overdue',label:'查檢逾期',color:0xf59e0b,mark:'查檢逾期'};
@@ -1898,7 +1969,7 @@ function projectFactoryLabels(){
   if(v.z<-1||v.z>1||v.x<-1.1||v.x>1.1||v.y<-1.1||v.y>1.1){el.classList.add('culled');continue;}
   if(!el._w){el._w=el.offsetWidth||90;el._h=el.offsetHeight||20;}
   const key=el.dataset.status||'ok';
-  const pr=(root===selected?100:0)+(el.classList.contains('hover')?50:0)+(LABEL_PRIORITY[key]||2);
+  const pr=(root===selected||el.dataset.alert==='1'?100:0)+(el.classList.contains('hover')?50:0)+(LABEL_PRIORITY[key]||2);
   items.push({el,x:(v.x*.5+.5)*w,y:(-v.y*.5+.5)*h,z:v.z,pr});
  }
  items.sort((a,b)=>b.pr-a.pr||a.z-b.z);
@@ -1906,7 +1977,7 @@ function projectFactoryLabels(){
  if(innerWidth<=520){const pad=document.getElementById('orbit3dPad'),hr=factory3d.host.getBoundingClientRect();if(pad&&getComputedStyle(pad).display!=='none'){const r=pad.getBoundingClientRect();if(r.width)placed.push({l:r.left-hr.left-4,r:r.right-hr.left+4,t:r.top-hr.top-4,b:r.bottom-hr.top+4});}}
  for(const it of items){
   if(innerWidth<=520){const half=it.el._w/2+4;it.x=Math.max(half,Math.min(w-half,it.x));}
-  const {el}=it,hw=el._w/2+3,top=it.y-el._h*1.2-3,bot=it.y-el._h*.2+3;
+  const {el}=it,alertMark=el.dataset.alert==='1',hw=Math.max(el._w/2,alertMark?22:0)+3,top=it.y-el._h*1.2-3-(alertMark?44:0),bot=it.y-el._h*.2+3;
   const blocked=top<ins.top-6||bot>h-ins.bottom+el._h||placed.some(r=>it.x-hw<r.r&&it.x+hw>r.l&&top<r.b&&bot>r.t);
   if(blocked&&it.pr<100){el.classList.add('culled');continue;}
   placed.push({l:it.x-hw,r:it.x+hw,t:top,b:bot});
@@ -1922,6 +1993,7 @@ function syncFactory3DStatus(kick=true){
   const el=root.userData.label3d;
   if(el){
    if(el.dataset.status!==visual.key){el.dataset.status=visual.key;changed=true;}
+   const alertOn=visual.alert?'1':'';if(el.dataset.alert!==alertOn){el.dataset.alert=alertOn;changed=true;}
    const name=el.querySelector('.equip-name'),mark=el.querySelector('.equip-mark');
    const nextName=shortMapName(root.userData.name);
    if(name&&name.textContent!==nextName){name.textContent=nextName;el._w=0;}
@@ -2288,8 +2360,8 @@ function initFactory3D(THREE){
   el.style.transform='translate3d(-9999px,-9999px,0)';
   el.dataset.equipmentId=root.userData.id;
   const visual=safeVisual(root);
-  el.dataset.status=visual.key;
-  el.innerHTML='<i class="status-dot"></i><span class="equip-name"></span><em class="equip-mark"></em>';
+  el.dataset.status=visual.key;el.dataset.alert=visual.alert?'1':'';
+  el.innerHTML='<b class="equip-alert" aria-hidden="true">!</b><i class="status-dot"></i><span class="equip-name"></span><em class="equip-mark"></em>';
   el.querySelector('.equip-name').textContent=shortMapName(root.userData.name);
   const mark=el.querySelector('.equip-mark');
   mark.hidden=!visual.mark;
@@ -3309,7 +3381,7 @@ body.dash-open #orbit3dPad,body.dash-open #inspectionEntry,body.dash-open #pushS
  cats.onclick=()=>setCats(!document.body.classList.contains('cats-open'));
  $('items').addEventListener('click',()=>setCats(false));
  $('phoneTabCheck').onclick=()=>{setCats(false);$('inspectionEntry').click();};
- $('phoneTabFault').onclick=()=>{setCats(false);$('addFaultGlobal').click();};
+ $('phoneTabFault').onclick=()=>{setCats(false);const n=Number((/(\d+)/.exec($('openFaultBadge')?.textContent||'')||[])[1]||0);if(n&&window.openOpenFaultList)window.openOpenFaultList();else $('addFaultGlobal').click();};
  $('phoneTabUsage').onclick=()=>{setCats(false);$('usageOverviewBtn').click();};
  $('phoneTabPush').onclick=()=>{setCats(false);$('pushSetupBtn').click();};
  const fc=$('phoneFaultCount'),m=/(\d+)/.exec($('openFaultBadge')?.textContent||'');if(m){fc.textContent=m[1];fc.hidden=m[1]==='0';}
